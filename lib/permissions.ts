@@ -1,0 +1,203 @@
+import { User } from './types';
+
+export type Permission = 
+  | 'view_dashboard'
+  | 'manage_madrasas'
+  | 'manage_classes'
+  | 'manage_subjects'
+  | 'manage_teachers'
+  | 'view_teachers'
+  | 'manage_students'
+  | 'manage_subscriptions'
+  | 'manage_sms_templates'
+  | 'manage_donors'
+  | 'manage_attendance'
+  | 'view_attendance'
+  | 'manage_exams'
+  | 'view_exams'
+  | 'manage_sms_balance'
+  | 'view_sms_balance'
+  | 'view_sms_history';
+
+export interface RolePermissions {
+  [key: string]: Permission[];
+}
+
+// Define permissions for each role
+export const ROLE_PERMISSIONS: RolePermissions = {
+  super_admin: [
+    'view_dashboard',
+    'manage_madrasas',
+    'manage_subscriptions',
+    'manage_sms_balance',
+    'view_sms_balance',
+  ],
+  madrasa_principal: [
+    'view_dashboard',
+    'manage_classes',
+    'manage_subjects',
+    'manage_teachers',
+    'view_teachers',
+    'manage_students',
+    'manage_sms_templates',
+    'manage_donors',
+    'manage_attendance',
+    'view_attendance',
+    'manage_exams',
+    'view_exams',
+    'view_sms_balance',
+    'view_sms_history',
+  ],
+  teacher: [
+    'view_dashboard',
+    'manage_subjects',
+    'manage_students',
+    'view_teachers',
+    'manage_attendance',
+    'view_attendance',
+    'manage_exams',
+    'view_exams',
+    'view_sms_balance',
+    'view_sms_history',
+  ],
+  student: [
+    'view_dashboard',
+    'view_exams',
+  ],
+  kormochari: [
+    'view_dashboard',
+    'manage_classes',
+    'manage_subjects',
+    'manage_students',
+    'view_teachers',
+  ],
+};
+
+// Navigation items with required permissions
+export interface NavigationItem {
+  name: string;
+  href: string;
+  icon: any;
+  permission: Permission;
+  children?: NavigationItem[];
+}
+
+export const NAVIGATION_ITEMS: NavigationItem[] = [
+  {
+    name: 'ড্যাশবোর্ড',
+    href: '/dashboard',
+    icon: 'HomeIcon',
+    permission: 'view_dashboard',
+  },
+  {
+    name: 'মাদরাসা ব্যবস্থাপনা',
+    href: '/dashboard/madrasas',
+    icon: 'BuildingOfficeIcon',
+    permission: 'manage_madrasas',
+  },
+  {
+    name: 'ক্লাস',
+    href: '/dashboard/classes',
+    icon: 'AcademicCapIcon',
+    permission: 'manage_classes',
+  },
+  {
+    name: 'বিষয়',
+    href: '/dashboard/subjects',
+    icon: 'BookOpenIcon',
+    permission: 'manage_subjects',
+  },
+
+  {
+    name: 'শিক্ষক',
+    href: '/dashboard/teachers',
+    icon: 'UserGroupIcon',
+    permission: 'view_teachers',
+  },
+  {
+    name: 'শিক্ষার্থী',
+    href: '/dashboard/students',
+    icon: 'UserGroupIcon',
+    permission: 'manage_students',
+  },
+  {
+    name: 'উপস্থিতি নিন',
+    href: '/dashboard/attendance/take',
+    icon: 'ClipboardDocumentCheckIcon',
+    permission: 'manage_attendance',
+  },
+  {
+    name: 'উপস্থিতি দেখুন',
+    href: '/dashboard/attendance/view',
+    icon: 'CalendarDaysIcon',
+    permission: 'view_attendance',
+  },
+  {
+    name: 'পরীক্ষা',
+    href: '/dashboard/exams',
+    icon: 'AcademicCapIcon',
+    permission: 'manage_exams',
+  },
+  {
+    name: 'সাবস্ক্রিপশন',
+    href: '/dashboard/subscriptions',
+    icon: 'ChartBarIcon',
+    permission: 'manage_subscriptions',
+  },
+  {
+    name: 'এসএমএস টেমপ্লেট',
+    href: '/dashboard/sms-templates',
+    icon: 'ChatBubbleLeftRightIcon',
+    permission: 'manage_sms_templates',
+  },
+  {
+    name: 'দাতা তালিকা',
+    href: '/dashboard/donors',
+    icon: 'BanknotesIcon',
+    permission: 'manage_donors',
+  },
+  {
+    name: 'SMS History',
+    href: '/dashboard/sms-history',
+    icon: 'ChatBubbleLeftRightIcon',
+    permission: 'view_sms_history',
+  },
+];
+
+// Check if user has specific permission
+export function hasPermission(user: User | null, permission: Permission): boolean {
+  if (!user) return false;
+  
+  const userPermissions = ROLE_PERMISSIONS[user.role] || [];
+  return userPermissions.includes(permission);
+}
+
+// Get navigation items user can access
+export function getAccessibleNavigation(user: User | null): NavigationItem[] {
+  if (!user) return [];
+  
+  return NAVIGATION_ITEMS.filter(item => hasPermission(user, item.permission));
+}
+
+// Check if user can access a specific route
+export function canAccessRoute(user: User | null, route: string): boolean {
+  if (!user) return false;
+  
+  const item = NAVIGATION_ITEMS.find(nav => nav.href === route);
+  if (!item) return false;
+  
+  return hasPermission(user, item.permission);
+}
+
+// Get user role display name
+export function getRoleDisplayName(role: string): string {
+  const roleNames: { [key: string]: string } = {
+    super_admin: 'সুপার অ্যাডমিন',
+    madrasa_principal: 'মাদরাসা অধ্যক্ষ',
+    teacher: 'শিক্ষক',
+    student: 'শিক্ষার্থী',
+    kormochari: 'কর্মচারী',
+  };
+  
+  return roleNames[role] || role;
+}

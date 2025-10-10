@@ -1,0 +1,313 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  student
+  teacher
+  kormochari
+  madrasa_principal
+  super_admin
+}
+
+enum SubscriptionPlan {
+  basic
+  premium
+  enterprise
+}
+
+model Madrasa {
+  id                    Int               @id @default(autoincrement())
+  name                  String
+  address               String?
+  phone                 String?
+  email                 String?
+  website               String?
+  principal_name        String?
+  is_active             Boolean           @default(true)
+  subscription_plan     SubscriptionPlan  @default(basic)
+  subscription_expires_at DateTime?
+  sms_balance           Int               @default(0)
+  created_at            DateTime          @default(now())
+  updated_at            DateTime          @updatedAt
+
+  // Relations
+  users                 User[]
+  classes               Class[]
+  subjects              Subject[]
+  sms_templates         SmsTemplate[]
+  donors                Donor[]
+
+  @@map("madrasas")
+}
+
+model User {
+  id                    Int       @id @default(autoincrement())
+  name                  String
+  email                 String    @unique
+  password              String
+  role                  UserRole
+  phone                 String?
+  madrasa_id            Int?
+  age                   Int?
+  profile_picture       String?
+  is_active             Boolean   @default(true)
+  last_login_at         DateTime?
+  
+  // Student specific fields
+  father_name           String?
+  mother_name           String?
+  village               String?
+  union                 String?
+  upozilla              String?
+  district              String?
+  gender                String?
+  birth_certificate_number String?
+  
+  // Teacher specific fields
+  has_edit_permission   Boolean?  @default(false)
+  
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @updatedAt
+
+  // Relations
+  madrasa       Madrasa?  @relation(fields: [madrasa_id], references: [id], onDelete: SetNull)
+  taught_classes Class[]  @relation("ClassTeacher")
+  taught_subjects Subject[] @relation("SubjectTeacher")
+  enrollments   Enrollment[]
+  created_sms_templates SmsTemplate[] @relation("SmsTemplateCreator")
+  attendance    Attendance[] @relation("StudentAttendance")
+  exam_results  ExamResult[] @relation("StudentExamResults")
+
+  @@map("users")
+}
+
+model Class {
+  id            Int       @id @default(autoincrement())
+  name          String
+  description   String?
+  teacher_id    Int?
+  madrasa_id    Int
+  start_date    DateTime? @db.Date
+  end_date      DateTime? @db.Date
+  is_past_class Boolean   @default(false)
+  is_active     Boolean   @default(true)
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  // Relations
+  teacher      User?       @relation("ClassTeacher", fields: [teacher_id], references: [id], onDelete: SetNull)
+  madrasa      Madrasa     @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+  enrollments  Enrollment[]
+  subjects     Subject[]
+  attendance   Attendance[]
+
+  @@map("classes")
+}
+
+model Enrollment {
+  id         Int      @id @default(autoincrement())
+  student_id Int
+  class_id   Int
+  enrolled_at DateTime @default(now())
+  is_active  Boolean  @default(true)
+
+  // Relations
+  student    User  @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  class      Class @relation(fields: [class_id], references: [id], onDelete: Cascade)
+
+  @@unique([student_id, class_id])
+  @@map("enrollments")
+}
+
+model Subject {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  class_id    Int
+  teacher_id  Int?
+  madrasa_id  Int
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  // Relations
+  class        Class         @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  teacher      User?         @relation("SubjectTeacher", fields: [teacher_id], references: [id], onDelete: SetNull)
+  madrasa      Madrasa       @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+  examSubjects ExamSubject[] @relation("ExamSubjects")
+
+  @@map("subjects")
+}
+
+model SmsTemplate {
+  id          Int      @id @default(autoincrement())
+  name        String
+  content     String
+  category    String?  // e.g., "attendance", "exam", "general", "emergency"
+  madrasa_id  Int
+  created_by  Int      // User ID who created the template
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  // Relations
+  madrasa     Madrasa @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+  creator     User    @relation("SmsTemplateCreator", fields: [created_by], references: [id], onDelete: Cascade)
+
+  @@map("sms_templates")
+}
+
+model Donor {
+  id                Int      @id @default(autoincrement())
+  name              String
+  phone             String?
+  email             String?
+  address           String?
+  donation_amount   Decimal  @default(0) @db.Decimal(10, 2) // Total amount
+  donation_date     DateTime? // Last donation date
+  notes             String?
+  madrasa_id        Int
+  is_active         Boolean  @default(true)
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  // Relations
+  madrasa           Madrasa          @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+  donation_history  DonationHistory[]
+
+  @@map("donors")
+}
+
+model DonationHistory {
+  id              Int      @id @default(autoincrement())
+  donor_id        Int
+  amount          Decimal  @db.Decimal(10, 2)
+  donation_date   DateTime @default(now())
+  payment_method  String?  // e.g., "cash", "bank", "bkash", "nagad"
+  receipt_number  String?
+  notes           String?
+  created_by      Int?     // User who recorded this donation
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  donor           Donor    @relation(fields: [donor_id], references: [id], onDelete: Cascade)
+
+  @@map("donation_history")
+}
+
+model SMSHistory {
+  id              Int      @id @default(autoincrement())
+  recipient_type  String   // "donor", "student", "teacher", "custom"
+  recipient_id    Int?     // ID of donor/student/teacher (null for custom)
+  recipient_name  String?
+  mobile          String
+  message         String
+  template_id     Int?     // If sent from template
+  status          Int      // 0=delivered, 1=rejected, 2=expired, 3=insufficient, 4=pending, -1=error
+  status_message  String?
+  madrasa_id      Int
+  sent_by         Int      // User who sent the SMS
+  sent_at         DateTime @default(now())
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@map("sms_history")
+  @@index([madrasa_id])
+  @@index([recipient_type, recipient_id])
+  @@index([sent_at])
+}
+
+model Attendance {
+  id              Int      @id @default(autoincrement())
+  student_id      Int
+  class_id        Int
+  date            DateTime @db.Date
+  status          String   // "present", "absent", "late", "excused"
+  notes           String?
+  marked_by       Int      // Teacher/Principal who marked attendance
+  madrasa_id      Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  student         User     @relation("StudentAttendance", fields: [student_id], references: [id], onDelete: Cascade)
+  class           Class    @relation(fields: [class_id], references: [id], onDelete: Cascade)
+
+  @@unique([student_id, class_id, date])
+  @@map("attendance")
+  @@index([class_id, date])
+  @@index([madrasa_id, date])
+  @@index([student_id, date])
+}
+
+model Exam {
+  id              Int      @id @default(autoincrement())
+  name            String
+  description     String?
+  exam_type       String?  // "mid_term", "final", "class_test", "monthly", "annual"
+  madrasa_id      Int
+  start_date      DateTime @db.Date
+  end_date        DateTime @db.Date
+  total_marks     Int      @default(100)
+  pass_marks      Int      @default(40)
+  created_by      Int      // Teacher/Principal who created the exam
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  examSubjects    ExamSubject[] // Multiple subjects (can be from different classes)
+  results         ExamResult[]
+
+  @@map("exams")
+  @@index([madrasa_id])
+  @@index([start_date, end_date])
+}
+
+model ExamSubject {
+  id              Int      @id @default(autoincrement())
+  exam_id         Int
+  subject_id      Int
+  created_at      DateTime @default(now())
+
+  // Relations
+  exam            Exam     @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+  subject         Subject  @relation("ExamSubjects", fields: [subject_id], references: [id], onDelete: Cascade)
+
+  @@unique([exam_id, subject_id])
+  @@map("exam_subjects")
+  @@index([exam_id])
+  @@index([subject_id])
+}
+
+model ExamResult {
+  id              Int      @id @default(autoincrement())
+  exam_id         Int
+  student_id      Int
+  obtained_marks  Decimal  @db.Decimal(5, 2)
+  grade           String?  // "A+", "A", "B", "C", "D", "F"
+  remarks         String?
+  is_absent       Boolean  @default(false)
+  created_by      Int      // Teacher who entered the result
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  exam            Exam     @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+  student         User     @relation("StudentExamResults", fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([exam_id, student_id])
+  @@map("exam_results")
+  @@index([exam_id])
+  @@index([student_id])
+}

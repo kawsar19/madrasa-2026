@@ -1,0 +1,381 @@
+const express = require('express');
+const { body, validationResult } = require('express-validator');
+const { prisma } = require('../config/prisma');
+const { authenticateToken, teacherOrHigher } = require('../middleware/auth');
+const router = express.Router();
+
+// Helper function to check madrasa access
+const checkMadrasaAccess = (req, madrasa_id) => {
+  if (req.user.role === 'super_admin') {
+    return true;
+  }
+  return req.user.madrasa_id === parseInt(madrasa_id);
+};
+
+// POST /api/attendance/take - Take attendance for a class on a specific date
+router.post('/take', authenticateToken, teacherOrHigher, async (req, res) => {
+  try {
+    console.log('Attendance request body:', req.body);
+    
+    const { class_id, date, attendance } = req.body;
+    
+    // Manual validation
+    if (!class_id || !date || !attendance || !Array.isArray(attendance)) {
+      return res.status(400).json({
+        success: false,
+        message: 'class_id, date, and attendance array are required'
+      });
+    }
+
+    const marked_by = req.user.id;
+    const madrasa_id = req.user.madrasa_id;
+
+    // Verify class exists and user has access
+    const classData = await prisma.class.findUnique({
+      where: { id: parseInt(class_id) }
+    });
+
+    if (!classData) {
+      return res.status(404).json({
+        success: false,
+        message: 'Class not found'
+      });
+    }
+
+    if (!checkMadrasaAccess(req, classData.madrasa_id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied - different madrasa context'
+      });
+    }
+
+    // Get all enrolled students for this class
+    const enrolledStudents = await prisma.enrollment.findMany({
+      where: {
+        class_id: parseInt(class_id),
+        is_active: true
+      },
+      select: {
+        student_id: true
+      }
+    });
+
+    const enrolledStudentIds = new Set(enrolledStudents.map(e => e.student_id));
+    console.log('Enrolled student IDs in class:', Array.from(enrolledStudentIds));
+    
+    // Process attendance records
+    const attendanceRecords = [];
+    const errors = [];
+    
+    // Parse date string without timezone conversion (keep it as-is)
+    // Format: "2025-10-09" should stay as October 9, not convert to October 8
+    const dateParts = date.split('-');
+    const attendanceDate = new Date(
+      parseInt(dateParts[0]), // year
+      parseInt(dateParts[1]) - 1, // month (0-indexed)
+      parseInt(dateParts[2]) // day
+    );
+    attendanceDate.setHours(0, 0, 0, 0);
+
+    console.log('Processing attendance for date:', attendanceDate);
+    console.log('Total records to process:', attendance.length);
+
+    for (const record of attendance) {
+      const { student_id, status, notes } = record;
+
+      // Validate status
+      if (!['present', 'absent', 'late', 'leave'].includes(status)) {
+        const error = `Invalid status '${status}' for student ${student_id}`;
+        console.log(error);
+        errors.push(error);
+        continue;
+      }
+
+      // Check if student is enrolled in this class
+      if (!enrolledStudentIds.has(parseInt(student_id))) {
+        const error = `Student ${student_id} is not enrolled in class ${class_id}`;
+        console.log(error);
+        errors.push(error);
+        continue;
+      }
+
+      try {
+        // Check if attendance already exists for this student on this date
+        const existing = await prisma.attendance.findFirst({
+          where: {
+            student_id: parseInt(student_id),
+            class_id: parseInt(class_id),
+            date: attendanceDate
+          }
+        });
+
+        if (existing) {
+          // Update existing attendance
+          const updated = await prisma.attendance.update({
+            where: { id: existing.id },
+            data: {
+              status,
+              notes: notes && notes.trim() ? notes.trim() : null,
+              marked_by
+            }
+          });
+          attendanceRecords.push(updated);
+          console.log('Updated attendance for student:', student_id);
+        } else {
+          // Create new attendance record
+          const created = await prisma.attendance.create({
+            data: {
+              student_id: parseInt(student_id),
+              class_id: parseInt(class_id),
+              date: attendanceDate,
+              status,
+              notes: notes && notes.trim() ? notes.trim() : null,
+              marked_by,
+              madrasa_id
+            }
+          });
+          attendanceRecords.push(created);
+          console.log('Created attendance for student:', student_id);
+        }
+      } catch (recordError) {
+        const error = `Error processing attendance for student ${student_id}: ${recordError.message}`;
+        console.error(error);
+        errors.push(error);
+        // Continue with other students
+      }
+    }
+
+    console.log('Successfully processed', attendanceRecords.length, 'attendance records');
+    if (errors.length > 0) {
+      console.log('Errors encountered:', errors);
+    }
+
+    // Return response with errors if any
+    const response = {
+      success: attendanceRecords.length > 0,
+      message: attendanceRecords.length > 0 
+        ? `Attendance recorded successfully for ${attendanceRecords.length} student(s)` 
+        : 'No attendance records were saved',
+      data: {
+        total_students: attendanceRecords.length,
+        total_attempted: attendance.length,
+        date: date, // Return original date string to avoid timezone issues
+        class_id: parseInt(class_id)
+      }
+    };
+
+    if (errors.length > 0) {
+      response.errors = errors;
+      response.message += `. ${errors.length} error(s) occurred`;
+    }
+
+    res.json(response);
+  } catch (error) {
+    console.error('Error taking attendance:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error taking attendance',
+      error: error.message
+    });
+  }
+});
+
+// GET /api/attendance/view - View attendance for a class and month
+router.get('/view', authenticateToken, async (req, res) => {
+  try {
+    const { class_id, month, year } = req.query;
+
+    if (!class_id || !month || !year) {
+      return res.status(400).json({
+        success: false,
+        message: 'class_id, month, and year are required'
+      });
+    }
+
+    // Verify class exists and user has access
+    const classData = await prisma.class.findUnique({
+      where: { id: parseInt(class_id) },
+      include: {
+        enrollments: {
+          where: { is_active: true },
+          include: {
+            student: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true
+              }
+            }
+          }
+        }
+      }
+    });
+
+    if (!classData) {
+      return res.status(404).json({
+        success: false,
+        message: 'Class not found'
+      });
+    }
+
+    if (!checkMadrasaAccess(req, classData.madrasa_id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied - different madrasa context'
+      });
+    }
+
+    // Get attendance records for the month
+    const startDate = new Date(parseInt(year), parseInt(month) - 1, 1);
+    const endDate = new Date(parseInt(year), parseInt(month), 0);
+
+    const attendanceRecords = await prisma.attendance.findMany({
+      where: {
+        class_id: parseInt(class_id),
+        date: {
+          gte: startDate,
+          lte: endDate
+        }
+      },
+      orderBy: {
+        date: 'asc'
+      }
+    });
+
+    // Get enrolled students
+    const students = classData.enrollments.map(e => e.student);
+
+    // Format attendance records to include date as YYYY-MM-DD string (without timezone shift)
+    const formattedAttendance = attendanceRecords.map(record => {
+      const d = new Date(record.date);
+      // Use UTC methods to avoid timezone conversion
+      const year = d.getUTCFullYear();
+      const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      return {
+        ...record,
+        date: `${year}-${month}-${day}` // Format as YYYY-MM-DD using UTC
+      };
+    });
+
+    // Calculate statistics
+    const stats = {
+      total_students: students.length,
+      total_days: endDate.getDate(),
+      present_count: attendanceRecords.filter(r => r.status === 'present').length,
+      absent_count: attendanceRecords.filter(r => r.status === 'absent').length,
+      late_count: attendanceRecords.filter(r => r.status === 'late').length,
+      leave_count: attendanceRecords.filter(r => r.status === 'leave').length
+    };
+
+    res.json({
+      success: true,
+      data: {
+        class: {
+          id: classData.id,
+          name: classData.name
+        },
+        students,
+        attendance: formattedAttendance,
+        month: parseInt(month),
+        year: parseInt(year),
+        stats
+      }
+    });
+  } catch (error) {
+    console.error('Error viewing attendance:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error viewing attendance',
+      error: error.message
+    });
+  }
+});
+
+// GET /api/attendance/class/:classId/today - Get today's attendance for a class
+router.get('/class/:classId/today', authenticateToken, async (req, res) => {
+  try {
+    const { classId } = req.params;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Verify class exists and user has access
+    const classData = await prisma.class.findUnique({
+      where: { id: parseInt(classId) },
+      include: {
+        enrollments: {
+          where: { is_active: true },
+          include: {
+            student: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true,
+                father_name: true
+              }
+            }
+          }
+        }
+      }
+    });
+
+    if (!classData) {
+      return res.status(404).json({
+        success: false,
+        message: 'Class not found'
+      });
+    }
+
+    if (!checkMadrasaAccess(req, classData.madrasa_id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied - different madrasa context'
+      });
+    }
+
+    // Get today's attendance
+    const attendanceRecords = await prisma.attendance.findMany({
+      where: {
+        class_id: parseInt(classId),
+        date: today
+      }
+    });
+
+    // Create a map of student_id to attendance
+    const attendanceMap = {};
+    attendanceRecords.forEach(record => {
+      attendanceMap[record.student_id] = record;
+    });
+
+    // Combine students with their attendance
+    const studentsWithAttendance = classData.enrollments.map(enrollment => ({
+      ...enrollment.student,
+      attendance: attendanceMap[enrollment.student_id] || null
+    }));
+
+    res.json({
+      success: true,
+      data: {
+        class: {
+          id: classData.id,
+          name: classData.name
+        },
+        students: studentsWithAttendance,
+        date: today,
+        has_attendance: attendanceRecords.length > 0
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching today attendance:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching today attendance',
+      error: error.message
+    });
+  }
+});
+
+module.exports = router;
+
