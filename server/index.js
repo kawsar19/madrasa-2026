@@ -21,6 +21,7 @@ const smsBalanceRoutes = require('./routes/sms-balance');
 const attendanceRoutes = require('./routes/attendance');
 const examRoutes = require('./routes/exams');
 const examMarksRoutes = require('./routes/exam-marks');
+const gradeSettingsRoutes = require('./routes/grade-settings');
 const incomeExpenseRoutes = require('./routes/income-expense');
 const teacherAttendanceRoutes = require('./routes/teacher-attendance');
 const app = express();
@@ -90,6 +91,7 @@ app.use('/api/sms-balance', smsBalanceRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/exams', examRoutes);
 app.use('/api/exam-marks', examMarksRoutes);
+app.use('/api/grade-settings', gradeSettingsRoutes);
 app.use('/api/income-expense', incomeExpenseRoutes);
 app.use('/api/teacher-attendance', teacherAttendanceRoutes);
 

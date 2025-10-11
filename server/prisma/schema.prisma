@@ -311,6 +311,23 @@ model ExamSubject {
   @@index([subject_id])
 }
 
+model GradeSetting {
+  id              Int      @id @default(autoincrement())
+  madrasa_id      Int
+  grade_name      String   // "A+", "A", "Mumtaz" etc
+  min_percentage  Decimal  @db.Decimal(5, 2)
+  max_percentage  Decimal  @db.Decimal(5, 2)
+  grade_point     Decimal? @db.Decimal(3, 2)  // For GPA system (optional)
+  display_order   Int      // For sorting (1=highest, 2=second...)
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@map("grade_settings")
+  @@index([madrasa_id])
+  @@index([display_order])
+}
+
 model ExamResult {
   id              Int      @id @default(autoincrement())
   exam_id         Int

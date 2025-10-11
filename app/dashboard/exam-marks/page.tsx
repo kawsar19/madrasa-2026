@@ -48,12 +48,22 @@ interface Madrasa {
   address: string;
 }
 
+interface GradeSetting {
+  id: number;
+  grade_name: string;
+  min_percentage: string;
+  max_percentage: string;
+  grade_point: string | null;
+  display_order: number;
+}
+
 interface ExamMarksData {
   madrasa: Madrasa;
   exam: Exam;
   subjects: Subject[];
   students: Student[];
   marksMap: MarksMap;
+  gradeSettings: GradeSetting[];
 }
 
 const banglaNumbers: {[key: string]: string} = {
@@ -197,6 +207,29 @@ export default function ExamMarksPage() {
   const calculateStudentAverage = (studentId: number, subjects: Subject[]): number => {
     const total = calculateStudentTotal(studentId, subjects);
     return subjects.length > 0 ? total / subjects.length : 0;
+  };
+
+  const calculateGrade = (marks: number, totalMarks: number): string => {
+    if (!marksData || !marksData.gradeSettings || marksData.gradeSettings.length === 0) {
+      // Default grading if no settings
+      const percentage = (marks / totalMarks) * 100;
+      if (percentage >= 80) return 'A+';
+      if (percentage >= 70) return 'A';
+      if (percentage >= 60) return 'B';
+      if (percentage >= 50) return 'C';
+      if (percentage >= 40) return 'D';
+      return 'F';
+    }
+
+    const percentage = (marks / totalMarks) * 100;
+    for (const setting of marksData.gradeSettings) {
+      const minPer = parseFloat(setting.min_percentage);
+      const maxPer = parseFloat(setting.max_percentage);
+      if (percentage >= minPer && percentage <= maxPer) {
+        return setting.grade_name;
+      }
+    }
+    return 'F';
   };
 
   const handleSaveMarks = async () => {
@@ -471,6 +504,9 @@ export default function ExamMarksPage() {
                           গড়
                         </th>
                         <th className="px-3 py-2 text-center text-xs font-medium text-gray-900 uppercase border">
+                          গ্রেড
+                        </th>
+                        <th className="px-3 py-2 text-center text-xs font-medium text-gray-900 uppercase border">
                           মেধা স্থান
                         </th>
                       </tr>
@@ -566,6 +602,16 @@ export default function ExamMarksPage() {
                             <td className="px-3 py-2 border text-center">
                               <div className="text-sm font-bold text-gray-900">
                                 {toBanglaNumber(average.toFixed(2))}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 border text-center">
+                              <div className={`text-sm font-bold ${
+                                calculateGrade(total, marksData.exam.total_marks * filteredSubjects.length) === 'F' || 
+                                calculateGrade(total, marksData.exam.total_marks * filteredSubjects.length).includes('راسب')
+                                  ? 'text-red-600'
+                                  : 'text-green-600'
+                              }`}>
+                                {calculateGrade(total, marksData.exam.total_marks * filteredSubjects.length)}
                               </div>
                             </td>
                             <td className="px-3 py-2 border text-center">

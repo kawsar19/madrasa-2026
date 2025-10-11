@@ -53,6 +53,17 @@ router.get('/:examId', authenticateToken, async (req, res) => {
       }
     });
 
+    // Get grade settings
+    const gradeSettings = await prisma.gradeSetting.findMany({
+      where: {
+        madrasa_id: exam.madrasa_id,
+        is_active: true
+      },
+      orderBy: {
+        display_order: 'asc'
+      }
+    });
+
     // Get unique class IDs from exam subjects
     const classIds = [...new Set(exam.examSubjects.map(es => es.subject.class_id))];
 
@@ -133,7 +144,15 @@ router.get('/:examId', authenticateToken, async (req, res) => {
           class_id: enrollment.class_id,
           class_name: enrollment.class.name
         })),
-        marksMap
+        marksMap,
+        gradeSettings: gradeSettings.map(gs => ({
+          id: gs.id,
+          grade_name: gs.grade_name,
+          min_percentage: gs.min_percentage.toString(),
+          max_percentage: gs.max_percentage.toString(),
+          grade_point: gs.grade_point ? gs.grade_point.toString() : null,
+          display_order: gs.display_order
+        }))
       }
     });
 
@@ -182,15 +201,41 @@ router.post('/save', authenticateToken, async (req, res) => {
       });
     }
 
-    // Calculate grade based on marks
+    // Get grade settings for this madrasa
+    const gradeSettings = await prisma.gradeSetting.findMany({
+      where: {
+        madrasa_id: exam.madrasa_id,
+        is_active: true
+      },
+      orderBy: {
+        display_order: 'asc'
+      }
+    });
+
+    // Calculate grade based on marks and grade settings
     const calculateGrade = (marks, totalMarks) => {
       const percentage = (marks / totalMarks) * 100;
-      if (percentage >= 80) return 'A+';
-      if (percentage >= 70) return 'A';
-      if (percentage >= 60) return 'B';
-      if (percentage >= 50) return 'C';
-      if (percentage >= 40) return 'D';
-      return 'F';
+      
+      // If no grade settings, use default
+      if (gradeSettings.length === 0) {
+        if (percentage >= 80) return 'A+';
+        if (percentage >= 70) return 'A';
+        if (percentage >= 60) return 'B';
+        if (percentage >= 50) return 'C';
+        if (percentage >= 40) return 'D';
+        return 'F';
+      }
+
+      // Use custom grade settings
+      for (const setting of gradeSettings) {
+        const minPer = parseFloat(setting.min_percentage.toString());
+        const maxPer = parseFloat(setting.max_percentage.toString());
+        if (percentage >= minPer && percentage <= maxPer) {
+          return setting.grade_name;
+        }
+      }
+      
+      return 'F'; // Default if no match
     };
 
     // Process each mark entry
