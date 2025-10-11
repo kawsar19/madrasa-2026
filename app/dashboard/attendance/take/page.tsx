@@ -19,10 +19,18 @@ interface Student {
 }
 
 export default function TakeAttendancePage() {
+  // Get Bangladesh date (UTC+6)
+  const getBangladeshDate = () => {
+    const now = new Date();
+    const bdOffset = 6 * 60; // Bangladesh is UTC+6
+    const bdTime = new Date(now.getTime() + bdOffset * 60 * 1000);
+    return bdTime.toISOString().split('T')[0];
+  };
+
   const [classes, setClasses] = useState<Class[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<number>(0);
   const [students, setStudents] = useState<Student[]>([]);
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(getBangladeshDate());
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [attendanceData, setAttendanceData] = useState<Record<number, { status: string; notes: string }>>({});
@@ -257,7 +265,7 @@ export default function TakeAttendancePage() {
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              max={new Date().toISOString().split('T')[0]}
+              max={getBangladeshDate()}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
           </div>

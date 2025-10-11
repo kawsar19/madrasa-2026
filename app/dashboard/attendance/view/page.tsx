@@ -31,10 +31,23 @@ interface StudentAttendanceSummary {
 }
 
 export default function ViewAttendancePage() {
+  // Get Bangladesh current month and year (UTC+6)
+  const getBangladeshDateTime = () => {
+    const now = new Date();
+    const bdOffset = 6 * 60; // Bangladesh is UTC+6
+    const bdTime = new Date(now.getTime() + bdOffset * 60 * 1000);
+    return {
+      month: bdTime.getUTCMonth() + 1,
+      year: bdTime.getUTCFullYear()
+    };
+  };
+  
+  const bdDateTime = getBangladeshDateTime();
+  
   const [classes, setClasses] = useState<Class[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<number>(0);
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(bdDateTime.month);
+  const [selectedYear, setSelectedYear] = useState(bdDateTime.year);
   const [students, setStudents] = useState<Student[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -89,15 +102,21 @@ export default function ViewAttendancePage() {
   };
 
   const getAttendanceForStudentOnDate = (studentId: number, day: number) => {
-    // Format date as YYYY-MM-DD without timezone conversion
+    // Format date as YYYY-MM-DD
     const year = selectedYear;
     const month = String(selectedMonth).padStart(2, '0');
     const dayStr = String(day).padStart(2, '0');
-    const dateStr = `${year}-${month}-${dayStr}`;
+    const targetDateStr = `${year}-${month}-${dayStr}`;
     
-    return attendanceRecords.find(
-      record => record.student_id === studentId && record.date.split('T')[0] === dateStr
-    );
+    return attendanceRecords.find(record => {
+      if (record.student_id !== studentId) return false;
+      
+      // Parse the date from database (UTC format)
+      const recordDate = new Date(record.date);
+      const recordDateStr = recordDate.toISOString().split('T')[0];
+      
+      return recordDateStr === targetDateStr;
+    });
   };
 
   const getStatusDisplay = (status?: string) => {

@@ -14,7 +14,9 @@
     "seed:student-sms": "node seed-student-templates.js",
     "seed:donation-sms": "node seed-donation-templates.js",
     "seed:all-sms": "node seed-student-templates.js && node seed-donation-templates.js",
-    "seed:income-expense": "node seed-income-expense-categories.js"
+    "seed:income-expense": "node seed-income-expense-categories.js",
+    "seed:madrasa-data": "node seed-madrasa-data.js",
+    "seed:all": "node seed-madrasa-data.js && node seed-student-templates.js && node seed-donation-templates.js && node seed-income-expense-categories.js"
   },
   "keywords": [
     "nodejs",
@@ -34,7 +36,8 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
     "pg": "^8.16.3",
-    "pg-pool": "^3.10.1"
+    "pg-pool": "^3.10.1",
+    "puppeteer": "^24.24.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.1",

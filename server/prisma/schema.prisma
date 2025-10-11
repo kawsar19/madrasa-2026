@@ -144,6 +144,7 @@ model Subject {
   teacher      User?         @relation("SubjectTeacher", fields: [teacher_id], references: [id], onDelete: SetNull)
   madrasa      Madrasa       @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
   examSubjects ExamSubject[] @relation("ExamSubjects")
+  examResults  ExamResult[]  @relation("ExamResultSubject")
 
   @@map("subjects")
 }
@@ -314,6 +315,7 @@ model ExamResult {
   id              Int      @id @default(autoincrement())
   exam_id         Int
   student_id      Int
+  subject_id      Int      // Subject-wise marks
   obtained_marks  Decimal  @db.Decimal(5, 2)
   grade           String?  // "A+", "A", "B", "C", "D", "F"
   remarks         String?
@@ -325,11 +327,13 @@ model ExamResult {
   // Relations
   exam            Exam     @relation(fields: [exam_id], references: [id], onDelete: Cascade)
   student         User     @relation("StudentExamResults", fields: [student_id], references: [id], onDelete: Cascade)
+  subject         Subject  @relation("ExamResultSubject", fields: [subject_id], references: [id], onDelete: Cascade)
 
-  @@unique([exam_id, student_id])
+  @@unique([exam_id, student_id, subject_id])
   @@map("exam_results")
   @@index([exam_id])
   @@index([student_id])
+  @@index([subject_id])
 }
 
 // Income & Expense Management

@@ -39,11 +39,20 @@ interface MyStatus {
 
 export default function TeacherAttendancePage() {
   const { user } = useAuth();
+  
+  // Get Bangladesh date (UTC+6)
+  const getBangladeshDate = () => {
+    const now = new Date();
+    const bdOffset = 6 * 60; // Bangladesh is UTC+6
+    const bdTime = new Date(now.getTime() + bdOffset * 60 * 1000);
+    return bdTime.toISOString().split('T')[0];
+  };
+  
   const [loading, setLoading] = useState(true);
   const [myStatus, setMyStatus] = useState<MyStatus | null>(null);
   const [allAttendances, setAllAttendances] = useState<TeacherAttendance[]>([]);
   const [allTeachers, setAllTeachers] = useState<Teacher[]>([]);
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(getBangladeshDate());
   const [showEditModal, setShowEditModal] = useState(false);
   const [showMarkModal, setShowMarkModal] = useState(false);
   const [editingAttendance, setEditingAttendance] = useState<TeacherAttendance | null>(null);

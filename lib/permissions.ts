@@ -58,6 +58,7 @@ export const ROLE_PERMISSIONS: RolePermissions = {
   ],
   teacher: [
     'view_dashboard',
+    'manage_classes',
     'manage_subjects',
     'manage_students',
     'view_teachers',
@@ -147,6 +148,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     name: 'পরীক্ষা',
     href: '/dashboard/exams',
     icon: 'AcademicCapIcon',
+    permission: 'manage_exams',
+  },
+  {
+    name: 'পরীক্ষার নম্বর',
+    href: '/dashboard/exam-marks',
+    icon: 'ClipboardDocumentCheckIcon',
     permission: 'manage_exams',
   },
   {

@@ -5,6 +5,25 @@ const { authenticateToken, teacherOrHigher, adminOrPrincipal } = require('../mid
 const router = express.Router();
 const prisma = new PrismaClient();
 
+// Helper function to get Bangladesh date (UTC+6)
+const getBangladeshDate = (dateString = null) => {
+  if (dateString) {
+    // Parse YYYY-MM-DD and treat as Bangladesh date
+    // Simply append time to create a proper date without timezone shifts
+    return new Date(dateString + 'T00:00:00.000Z');
+  } else {
+    // Get current date in Bangladesh (UTC+6)
+    const now = new Date();
+    const bdOffset = 6 * 60; // Bangladesh is UTC+6 (360 minutes ahead)
+    const bdTime = new Date(now.getTime() + bdOffset * 60 * 1000);
+    const year = bdTime.getUTCFullYear();
+    const month = String(bdTime.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(bdTime.getUTCDate()).padStart(2, '0');
+    const bdDateString = `${year}-${month}-${day}`;
+    return new Date(bdDateString + 'T00:00:00.000Z');
+  }
+};
+
 // Apply authentication middleware
 router.use(authenticateToken);
 
@@ -15,8 +34,7 @@ router.post('/check-in', teacherOrHigher, async (req, res) => {
   try {
     const teacherId = req.user.id;
     const madrasaId = req.user.madrasa_id;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = getBangladeshDate(); // Use BD timezone
 
     // Check if already checked in today
     const existing = await prisma.teacherAttendance.findUnique({
@@ -66,8 +84,7 @@ router.post('/check-in', teacherOrHigher, async (req, res) => {
 router.post('/check-out', teacherOrHigher, async (req, res) => {
   try {
     const teacherId = req.user.id;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = getBangladeshDate(); // Use BD timezone
 
     // Find today's attendance
     const attendance = await prisma.teacherAttendance.findUnique({
@@ -121,8 +138,7 @@ router.post('/check-out', teacherOrHigher, async (req, res) => {
 router.get('/my-status', teacherOrHigher, async (req, res) => {
   try {
     const teacherId = req.user.id;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = getBangladeshDate(); // Use BD timezone
 
     const attendance = await prisma.teacherAttendance.findUnique({
       where: {
@@ -164,19 +180,15 @@ router.get('/all', teacherOrHigher, async (req, res) => {
     }
 
     if (date) {
-      const targetDate = new Date(date);
-      targetDate.setHours(0, 0, 0, 0);
-      where.date = targetDate;
+      where.date = getBangladeshDate(date);
     } else if (start_date && end_date) {
       where.date = {
-        gte: new Date(start_date),
-        lte: new Date(end_date)
+        gte: getBangladeshDate(start_date),
+        lte: getBangladeshDate(end_date)
       };
     } else {
-      // Default to today
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      where.date = today;
+      // Default to today (BD time)
+      where.date = getBangladeshDate();
     }
 
     const attendances = await prisma.teacherAttendance.findMany({
@@ -309,8 +321,7 @@ router.post('/mark', adminOrPrincipal, async (req, res) => {
       });
     }
 
-    const targetDate = new Date(date);
-    targetDate.setHours(0, 0, 0, 0);
+    const targetDate = getBangladeshDate(date); // Use BD timezone
 
     // Check if already exists
     const existing = await prisma.teacherAttendance.findUnique({

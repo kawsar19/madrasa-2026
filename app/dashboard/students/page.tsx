@@ -927,48 +927,57 @@ export default function StudentsPage() {
 
       {/* CSV Import Modal */}
       {showCsvModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full">
-            <div className="p-6">
-              <h2 className="text-2xl font-bold mb-4">CSV থেকে শিক্ষার্থী Import করুন</h2>
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full my-8 max-h-[90vh] overflow-y-auto">
+            <div className="p-4 md:p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg md:text-2xl font-bold">CSV Import</h2>
+                <button
+                  onClick={() => {
+                    setShowCsvModal(false);
+                    setCsvFile(null);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
               
               {/* Instructions */}
-              <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                <h3 className="font-semibold text-blue-900 mb-2">📋 নির্দেশনা:</h3>
-                <ol className="list-decimal list-inside space-y-2 text-sm text-blue-800">
-                  <li>প্রথমে "CSV Template Download" বাটনে ক্লিক করে template download করুন</li>
-                  <li>Template file টি খুলুন (Excel বা Google Sheets এ)</li>
-                  <li>Sample data মুছে দিয়ে আপনার শিক্ষার্থীদের তথ্য পূরণ করুন</li>
-                  <li>File টি CSV format এ সংরক্ষণ করুন</li>
-                  <li>নিচের "Choose File" বাটনে ক্লিক করে file টি select করুন</li>
-                  <li>"Import করুন" বাটনে ক্লিক করুন</li>
+              <div className="mb-4 p-3 md:p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <h3 className="font-semibold text-blue-900 mb-2 text-sm md:text-base">📋 নির্দেশনা:</h3>
+                <ol className="list-decimal list-inside space-y-1 text-xs md:text-sm text-blue-800">
+                  <li>Template download করুন</li>
+                  <li>Excel/Sheets এ খুলুন</li>
+                  <li>Sample data মুছে আপনার data পূরণ করুন</li>
+                  <li>CSV format এ সংরক্ষণ করুন</li>
+                  <li>File select করে Import করুন</li>
                 </ol>
               </div>
 
-              {/* Required Fields Info */}
-              <div className="mb-6 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
-                <h3 className="font-semibold text-yellow-900 mb-2">⚠️ আবশ্যক ক্ষেত্র (Required Fields):</h3>
-                <ul className="list-disc list-inside space-y-1 text-sm text-yellow-800">
-                  <li><strong>name</strong> - শিক্ষার্থীর নাম (আবশ্যক)</li>
-                  <li><strong>email</strong> - ইমেইল ঠিকানা (আবশ্যক এবং unique হতে হবে)</li>
-                  <li><strong>password</strong> - পাসওয়ার্ড (আবশ্যক)</li>
-                </ul>
-              </div>
+              {/* Required & Optional Fields in Accordion Style */}
+              <div className="mb-4 space-y-2">
+                {/* Required Fields */}
+                <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                  <h3 className="font-semibold text-yellow-900 mb-1 text-xs md:text-sm">⚠️ আবশ্যক: name, email, password</h3>
+                </div>
 
-              {/* Optional Fields Info */}
-              <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <h3 className="font-semibold text-gray-900 mb-2">ℹ️ ঐচ্ছিক ক্ষেত্র (Optional Fields):</h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm text-gray-700">
-                  <div>• phone</div>
-                  <div>• age</div>
-                  <div>• gender (male/female/other)</div>
-                  <div>• father_name</div>
-                  <div>• mother_name</div>
-                  <div>• village</div>
-                  <div>• union</div>
-                  <div>• upozilla</div>
-                  <div>• district</div>
-                  <div>• birth_certificate_number</div>
+                {/* Optional Fields */}
+                <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                  <h3 className="font-semibold text-gray-900 mb-1 text-xs md:text-sm">ℹ️ ঐচ্ছিক:</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-1 text-xs text-gray-700">
+                    <div>• phone</div>
+                    <div>• age</div>
+                    <div>• gender</div>
+                    <div>• father_name</div>
+                    <div>• mother_name</div>
+                    <div>• village</div>
+                    <div>• union</div>
+                    <div>• upozilla</div>
+                    <div>• district</div>
+                  </div>
                 </div>
               </div>
 
@@ -976,10 +985,10 @@ export default function StudentsPage() {
               <div className="mb-4">
                 <button
                   onClick={handleDownloadTemplate}
-                  className="w-full flex items-center justify-center gap-2 bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition-colors font-medium"
+                  className="w-full flex items-center justify-center gap-2 bg-green-600 text-white px-3 md:px-4 py-2 md:py-3 rounded-lg hover:bg-green-700 transition-colors text-sm md:text-base font-medium"
                 >
-                  <DocumentArrowDownIcon className="h-6 w-6" />
-                  CSV Template Download করুন
+                  <DocumentArrowDownIcon className="h-5 w-5 md:h-6 md:w-6" />
+                  Template Download
                 </button>
               </div>
 
@@ -1008,34 +1017,35 @@ export default function StudentsPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex justify-end gap-3 pt-4">
+              <div className="flex justify-end gap-2 md:gap-3 pt-3 md:pt-4">
                 <button
                   onClick={() => {
                     setShowCsvModal(false);
                     setCsvFile(null);
                   }}
                   disabled={importing}
-                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+                  className="px-3 md:px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 text-sm md:text-base"
                 >
-                  বাতিল করুন
+                  বাতিল
                 </button>
                 <button
                   onClick={handleCsvImport}
                   disabled={importing || !csvFile}
-                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="px-3 md:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm md:text-base"
                 >
                   {importing ? (
                     <>
-                      <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <svg className="animate-spin h-4 w-4 md:h-5 md:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                       </svg>
-                      Import হচ্ছে...
+                      <span className="hidden sm:inline">Import হচ্ছে...</span>
+                      <span className="sm:hidden">...</span>
                     </>
                   ) : (
                     <>
-                      <ArrowUpTrayIcon className="h-5 w-5" />
-                      Import করুন
+                      <ArrowUpTrayIcon className="h-4 w-4 md:h-5 md:w-5" />
+                      Import
                     </>
                   )}
                 </button>

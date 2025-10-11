@@ -67,15 +67,9 @@ router.post('/take', authenticateToken, teacherOrHigher, async (req, res) => {
     const attendanceRecords = [];
     const errors = [];
     
-    // Parse date string without timezone conversion (keep it as-is)
-    // Format: "2025-10-09" should stay as October 9, not convert to October 8
-    const dateParts = date.split('-');
-    const attendanceDate = new Date(
-      parseInt(dateParts[0]), // year
-      parseInt(dateParts[1]) - 1, // month (0-indexed)
-      parseInt(dateParts[2]) // day
-    );
-    attendanceDate.setHours(0, 0, 0, 0);
+    // Parse date in Bangladesh timezone (UTC+6)
+    // Format: "2025-10-09" should be treated as October 9 midnight in Bangladesh
+    const attendanceDate = new Date(date + 'T00:00:00.000Z');
 
     console.log('Processing attendance for date:', attendanceDate);
     console.log('Total records to process:', attendance.length);
@@ -288,6 +282,94 @@ router.get('/view', authenticateToken, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error viewing attendance',
+      error: error.message
+    });
+  }
+});
+
+// GET /api/attendance/class/:classId - Get attendance for a class (with optional date)
+router.get('/class/:classId', authenticateToken, async (req, res) => {
+  try {
+    const { classId } = req.params;
+    const { date } = req.query; // Get date from query parameter
+    
+    // Parse date in Bangladesh timezone (UTC+6)
+    let targetDate;
+    if (date) {
+      // Parse YYYY-MM-DD and treat as Bangladesh date
+      targetDate = new Date(date + 'T00:00:00.000Z');
+    } else {
+      // Get current date in Bangladesh (UTC+6)
+      const now = new Date();
+      const bdOffset = 6 * 60; // Bangladesh is UTC+6 (360 minutes ahead)
+      const bdTime = new Date(now.getTime() + bdOffset * 60 * 1000);
+      const year = bdTime.getUTCFullYear();
+      const month = String(bdTime.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(bdTime.getUTCDate()).padStart(2, '0');
+      const bdDateString = `${year}-${month}-${day}`;
+      targetDate = new Date(bdDateString + 'T00:00:00.000Z');
+    }
+
+    // Verify class exists and user has access
+    const classData = await prisma.class.findUnique({
+      where: { id: parseInt(classId) },
+      include: {
+        madrasa: true
+      }
+    });
+
+    if (!classData) {
+      return res.status(404).json({
+        success: false,
+        message: 'ক্লাস পাওয়া যায়নি'
+      });
+    }
+
+    // Check if user has access to this class
+    if (req.user.role !== 'super_admin' && req.user.madrasa_id !== classData.madrasa_id) {
+      return res.status(403).json({
+        success: false,
+        message: 'আপনার এই ক্লাসের অ্যাক্সেস নেই'
+      });
+    }
+
+    // Get attendance for the specified date (24 hour window in BD time)
+    const nextDay = new Date(targetDate.getTime() + 24 * 60 * 60 * 1000);
+
+    const attendance = await prisma.attendance.findMany({
+      where: {
+        class_id: parseInt(classId),
+        date: {
+          gte: targetDate,
+          lt: nextDay
+        }
+      },
+      include: {
+        student: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true
+          }
+        }
+      },
+      orderBy: {
+        student: {
+          name: 'asc'
+        }
+      }
+    });
+
+    res.json({
+      success: true,
+      data: attendance
+    });
+  } catch (error) {
+    console.error('Error fetching class attendance:', error);
+    res.status(500).json({
+      success: false,
+      message: 'উপস্থিতি লোড করতে সমস্যা হয়েছে',
       error: error.message
     });
   }
