@@ -13,12 +13,15 @@ const subjectRoutes = require('./routes/subjects');
 const subscriptionRoutes = require('./routes/subscriptions');
 const teacherRoutes = require('./routes/teachers');
 const studentRoutes = require('./routes/students');
+const studentCsvRoutes = require('./routes/student-csv');
 const smsTemplateRoutes = require('./routes/sms-templates');
 const donorRoutes = require('./routes/donors');
 const smsRoutes = require('./routes/sms');
 const smsBalanceRoutes = require('./routes/sms-balance');
 const attendanceRoutes = require('./routes/attendance');
 const examRoutes = require('./routes/exams');
+const incomeExpenseRoutes = require('./routes/income-expense');
+const teacherAttendanceRoutes = require('./routes/teacher-attendance');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -77,6 +80,7 @@ app.use('/api/classes', classRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/teachers', teacherRoutes);
+app.use('/api/students/csv', studentCsvRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/sms-templates', smsTemplateRoutes);
 app.use('/api/donors', donorRoutes);
@@ -84,6 +88,8 @@ app.use('/api/sms', smsRoutes);
 app.use('/api/sms-balance', smsBalanceRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/exams', examRoutes);
+app.use('/api/income-expense', incomeExpenseRoutes);
+app.use('/api/teacher-attendance', teacherAttendanceRoutes);
 
 // 404 handler
 app.use('*', (req, res) => {

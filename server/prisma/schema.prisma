@@ -250,6 +250,26 @@ model Attendance {
   @@index([student_id, date])
 }
 
+model TeacherAttendance {
+  id              Int      @id @default(autoincrement())
+  teacher_id      Int
+  date            DateTime
+  check_in_time   DateTime?
+  check_out_time  DateTime?
+  status          String   @default("present") // "present", "absent", "half_day", "leave"
+  notes           String?
+  recorded_by     Int      // Who recorded this (self or principal)
+  madrasa_id      Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@unique([teacher_id, date])
+  @@map("teacher_attendances")
+  @@index([madrasa_id])
+  @@index([teacher_id])
+  @@index([date])
+}
+
 model Exam {
   id              Int      @id @default(autoincrement())
   name            String
@@ -310,4 +330,94 @@ model ExamResult {
   @@map("exam_results")
   @@index([exam_id])
   @@index([student_id])
+}
+
+// Income & Expense Management
+model IncomeCategory {
+  id              Int      @id @default(autoincrement())
+  name            String   // "ছাত্র বেতন", "দান", "সরকারি অনুদান", etc.
+  description     String?
+  madrasa_id      Int
+  is_active       Boolean  @default(true)
+  created_by      Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  incomes         Income[]
+
+  @@map("income_categories")
+  @@index([madrasa_id])
+}
+
+model ExpenseCategory {
+  id              Int      @id @default(autoincrement())
+  name            String   // "বেতন", "বিদ্যুৎ", "রক্ষণাবেক্ষণ", etc.
+  description     String?
+  madrasa_id      Int
+  is_active       Boolean  @default(true)
+  created_by      Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  expenses        Expense[]
+
+  @@map("expense_categories")
+  @@index([madrasa_id])
+}
+
+model Income {
+  id              Int             @id @default(autoincrement())
+  title           String
+  description     String?
+  amount          Decimal         @db.Decimal(10, 2)
+  category_id     Int
+  date            DateTime        @db.Date
+  payment_method  String?         // "নগদ", "ব্যাংক", "বিকাশ", "নগদ", etc.
+  receipt_number  String?
+  reference       String?         // Reference to student, donor, etc.
+  madrasa_id      Int
+  created_by      Int
+  is_verified     Boolean         @default(false)
+  verified_by     Int?
+  verified_at     DateTime?
+  created_at      DateTime        @default(now())
+  updated_at      DateTime        @updatedAt
+
+  // Relations
+  category        IncomeCategory  @relation(fields: [category_id], references: [id], onDelete: Restrict)
+
+  @@map("incomes")
+  @@index([madrasa_id])
+  @@index([category_id])
+  @@index([date])
+}
+
+model Expense {
+  id              Int             @id @default(autoincrement())
+  title           String
+  description     String?
+  amount          Decimal         @db.Decimal(10, 2)
+  category_id     Int
+  date            DateTime        @db.Date
+  payment_method  String?         // "নগদ", "ব্যাংক", "চেক", etc.
+  voucher_number  String?
+  vendor_name     String?         // Who received the payment
+  reference       String?
+  madrasa_id      Int
+  created_by      Int
+  is_approved     Boolean         @default(false)
+  approved_by     Int?
+  approved_at     DateTime?
+  created_at      DateTime        @default(now())
+  updated_at      DateTime        @updatedAt
+
+  // Relations
+  category        ExpenseCategory @relation(fields: [category_id], references: [id], onDelete: Restrict)
+
+  @@map("expenses")
+  @@index([madrasa_id])
+  @@index([category_id])
+  @@index([date])
 }

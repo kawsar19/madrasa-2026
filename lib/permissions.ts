@@ -17,7 +17,11 @@ export type Permission =
   | 'view_exams'
   | 'manage_sms_balance'
   | 'view_sms_balance'
-  | 'view_sms_history';
+  | 'view_sms_history'
+  | 'manage_income_expense'
+  | 'view_income_expense'
+  | 'manage_teacher_attendance'
+  | 'view_teacher_attendance';
 
 export interface RolePermissions {
   [key: string]: Permission[];
@@ -47,6 +51,10 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'view_exams',
     'view_sms_balance',
     'view_sms_history',
+    'manage_income_expense',
+    'view_income_expense',
+    'manage_teacher_attendance',
+    'view_teacher_attendance',
   ],
   teacher: [
     'view_dashboard',
@@ -59,6 +67,8 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'view_exams',
     'view_sms_balance',
     'view_sms_history',
+    'view_income_expense',
+    'view_teacher_attendance',
   ],
   student: [
     'view_dashboard',
@@ -70,6 +80,7 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'manage_subjects',
     'manage_students',
     'view_teachers',
+    'view_income_expense',
   ],
 };
 
@@ -155,6 +166,18 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     href: '/dashboard/donors',
     icon: 'BanknotesIcon',
     permission: 'manage_donors',
+  },
+  {
+    name: 'আয়-ব্যয়',
+    href: '/dashboard/income-expense',
+    icon: 'ChartBarIcon',
+    permission: 'view_income_expense',
+  },
+  {
+    name: 'শিক্ষক উপস্থিতি',
+    href: '/dashboard/teacher-attendance',
+    icon: 'ClipboardDocumentCheckIcon',
+    permission: 'view_teacher_attendance',
   },
   {
     name: 'SMS History',

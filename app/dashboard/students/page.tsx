@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { studentAPI, classAPI, smsAPI, smsTemplateAPI } from '@/lib/api';
 import { Student, StudentStats, Class, SMSTemplate } from '@/lib/types';
@@ -14,9 +15,12 @@ import {
   UserMinusIcon,
   EyeIcon,
   EnvelopeIcon,
+  ArrowUpTrayIcon,
+  DocumentArrowDownIcon,
 } from '@heroicons/react/24/outline';
 
 export default function StudentsPage() {
+  const router = useRouter();
   const { user } = useAuth();
   const [students, setStudents] = useState<Student[]>([]);
   const [stats, setStats] = useState<StudentStats | null>(null);
@@ -45,6 +49,11 @@ export default function StudentsPage() {
   const [selectedTemplate, setSelectedTemplate] = useState<number | null>(null);
   const [sendingSMS, setSendingSMS] = useState(false);
   const [smsBalance, setSmsBalance] = useState<number>(0);
+
+  // CSV Import state
+  const [showCsvModal, setShowCsvModal] = useState(false);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
 
   // Fetch students and stats
   const fetchData = useCallback(async () => {
@@ -176,7 +185,8 @@ export default function StudentsPage() {
   };
 
   const handleView = (student: Student) => {
-    setSelectedStudent(student);
+    // Navigate to student details page using Next.js router
+    router.push(`/dashboard/students/${student.id}`);
   };
 
   // Handle student selection for SMS
@@ -263,6 +273,66 @@ export default function StudentsPage() {
     setShowEnrollModal(true);
   };
 
+  // CSV Import handlers
+  const handleDownloadTemplate = () => {
+    window.open(
+      `${process.env.NEXT_PUBLIC_API_URL}/students/csv/csv-template`,
+      '_blank'
+    );
+  };
+
+  const handleCsvImport = async () => {
+    if (!csvFile) {
+      alert('অনুগ্রহ করে একটি CSV file নির্বাচন করুন');
+      return;
+    }
+
+    try {
+      setImporting(true);
+      const token = localStorage.getItem('token');
+      const formData = new FormData();
+      formData.append('file', csvFile);
+
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/students/csv/import-csv`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        const result = data.data;
+        let message = `✅ CSV Import সফল হয়েছে!\n\n`;
+        message += `মোট প্রক্রিয়া করা হয়েছে: ${result.total_processed}\n`;
+        message += `সফলভাবে যুক্ত: ${result.success_count}\n`;
+        message += `এড়িয়ে যাওয়া (Duplicate): ${result.skip_count}\n`;
+        message += `ত্রুটি: ${result.error_count}\n`;
+
+        if (result.errors && result.errors.length > 0) {
+          message += `\n⚠️ প্রথম কিছু ত্রুটি:\n`;
+          result.errors.slice(0, 3).forEach((err: any) => {
+            message += `Row ${err.row}: ${err.error}\n`;
+          });
+        }
+
+        alert(message);
+        setShowCsvModal(false);
+        setCsvFile(null);
+        fetchData();
+      } else {
+        alert(data.message || 'CSV import করতে সমস্যা হয়েছে');
+      }
+    } catch (error) {
+      console.error('Error importing CSV:', error);
+      alert('CSV import করতে সমস্যা হয়েছে');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -289,6 +359,13 @@ export default function StudentsPage() {
               SMS পাঠান ({selectedStudents.length})
             </button>
           )}
+          <button
+            onClick={() => setShowCsvModal(true)}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+          >
+            <ArrowUpTrayIcon className="h-5 w-5" />
+            <span>Import from CSV</span>
+          </button>
           <button
             onClick={() => setShowAddModal(true)}
             className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 flex items-center space-x-2"
@@ -500,7 +577,12 @@ export default function StudentsPage() {
                         </span>
                       </div>
                       <div className="ml-4">
-                        <div className="text-sm font-medium text-gray-900">{student.name}</div>
+                        <button
+                          onClick={() => handleView(student)}
+                          className="text-sm font-medium text-indigo-600 hover:text-indigo-900 hover:underline text-left"
+                        >
+                          {student.name}
+                        </button>
                         {student.father_name && (
                           <div className="text-sm text-gray-500">পিতা: {student.father_name}</div>
                         )}
@@ -834,6 +916,126 @@ export default function StudentsPage() {
                     <>
                       <EnvelopeIcon className="h-5 w-5" />
                       SMS পাঠান
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CSV Import Modal */}
+      {showCsvModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full">
+            <div className="p-6">
+              <h2 className="text-2xl font-bold mb-4">CSV থেকে শিক্ষার্থী Import করুন</h2>
+              
+              {/* Instructions */}
+              <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <h3 className="font-semibold text-blue-900 mb-2">📋 নির্দেশনা:</h3>
+                <ol className="list-decimal list-inside space-y-2 text-sm text-blue-800">
+                  <li>প্রথমে "CSV Template Download" বাটনে ক্লিক করে template download করুন</li>
+                  <li>Template file টি খুলুন (Excel বা Google Sheets এ)</li>
+                  <li>Sample data মুছে দিয়ে আপনার শিক্ষার্থীদের তথ্য পূরণ করুন</li>
+                  <li>File টি CSV format এ সংরক্ষণ করুন</li>
+                  <li>নিচের "Choose File" বাটনে ক্লিক করে file টি select করুন</li>
+                  <li>"Import করুন" বাটনে ক্লিক করুন</li>
+                </ol>
+              </div>
+
+              {/* Required Fields Info */}
+              <div className="mb-6 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                <h3 className="font-semibold text-yellow-900 mb-2">⚠️ আবশ্যক ক্ষেত্র (Required Fields):</h3>
+                <ul className="list-disc list-inside space-y-1 text-sm text-yellow-800">
+                  <li><strong>name</strong> - শিক্ষার্থীর নাম (আবশ্যক)</li>
+                  <li><strong>email</strong> - ইমেইল ঠিকানা (আবশ্যক এবং unique হতে হবে)</li>
+                  <li><strong>password</strong> - পাসওয়ার্ড (আবশ্যক)</li>
+                </ul>
+              </div>
+
+              {/* Optional Fields Info */}
+              <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <h3 className="font-semibold text-gray-900 mb-2">ℹ️ ঐচ্ছিক ক্ষেত্র (Optional Fields):</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm text-gray-700">
+                  <div>• phone</div>
+                  <div>• age</div>
+                  <div>• gender (male/female/other)</div>
+                  <div>• father_name</div>
+                  <div>• mother_name</div>
+                  <div>• village</div>
+                  <div>• union</div>
+                  <div>• upozilla</div>
+                  <div>• district</div>
+                  <div>• birth_certificate_number</div>
+                </div>
+              </div>
+
+              {/* Template Download Button */}
+              <div className="mb-4">
+                <button
+                  onClick={handleDownloadTemplate}
+                  className="w-full flex items-center justify-center gap-2 bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition-colors font-medium"
+                >
+                  <DocumentArrowDownIcon className="h-6 w-6" />
+                  CSV Template Download করুন
+                </button>
+              </div>
+
+              {/* File Upload */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  CSV File নির্বাচন করুন
+                </label>
+                <input
+                  type="file"
+                  accept=".csv"
+                  onChange={(e) => setCsvFile(e.target.files?.[0] || null)}
+                  className="block w-full text-sm text-gray-500
+                    file:mr-4 file:py-2 file:px-4
+                    file:rounded-lg file:border-0
+                    file:text-sm file:font-semibold
+                    file:bg-indigo-50 file:text-indigo-700
+                    hover:file:bg-indigo-100
+                    cursor-pointer"
+                />
+                {csvFile && (
+                  <p className="mt-2 text-sm text-green-600">
+                    ✓ নির্বাচিত ফাইল: {csvFile.name}
+                  </p>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex justify-end gap-3 pt-4">
+                <button
+                  onClick={() => {
+                    setShowCsvModal(false);
+                    setCsvFile(null);
+                  }}
+                  disabled={importing}
+                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+                >
+                  বাতিল করুন
+                </button>
+                <button
+                  onClick={handleCsvImport}
+                  disabled={importing || !csvFile}
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {importing ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Import হচ্ছে...
+                    </>
+                  ) : (
+                    <>
+                      <ArrowUpTrayIcon className="h-5 w-5" />
+                      Import করুন
                     </>
                   )}
                 </button>

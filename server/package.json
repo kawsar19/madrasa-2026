@@ -10,7 +10,11 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
-    "db:seed": "node prisma/seed.js"
+    "db:seed": "node prisma/seed.js",
+    "seed:student-sms": "node seed-student-templates.js",
+    "seed:donation-sms": "node seed-donation-templates.js",
+    "seed:all-sms": "node seed-student-templates.js && node seed-donation-templates.js",
+    "seed:income-expense": "node seed-income-expense-categories.js"
   },
   "keywords": [
     "nodejs",
