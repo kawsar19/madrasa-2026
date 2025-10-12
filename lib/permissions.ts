@@ -8,6 +8,8 @@ export type Permission =
   | 'manage_teachers'
   | 'view_teachers'
   | 'manage_students'
+  | 'manage_employees'
+  | 'view_employees'
   | 'manage_subscriptions'
   | 'manage_sms_templates'
   | 'manage_donors'
@@ -66,6 +68,8 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'view_teacher_leaves',
     'print_student_id_cards',
     'manage_landing_page',
+    'manage_employees',
+    'view_employees',
   ],
   teacher: [
     'view_dashboard',
@@ -89,7 +93,7 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'view_dashboard',
     'view_exams',
   ],
-  kormochari: [
+  employee: [
     'view_dashboard',
     'manage_classes',
     'manage_subjects',
@@ -146,6 +150,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     href: '/dashboard/students',
     icon: 'UserGroupIcon',
     permission: 'manage_students',
+  },
+  {
+    name: 'কর্মচারী',
+    href: '/dashboard/employees',
+    icon: 'UserGroupIcon',
+    permission: 'manage_employees',
   },
   {
     name: 'উপস্থিতি নিন',
@@ -289,7 +299,7 @@ export function getRoleDisplayName(role: string): string {
     madrasa_principal: 'মাদরাসা অধ্যক্ষ',
     teacher: 'শিক্ষক',
     student: 'শিক্ষার্থী',
-    kormochari: 'কর্মচারী',
+    employee: 'কর্মচারী',
   };
   
   return roleNames[role] || role;

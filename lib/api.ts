@@ -204,6 +204,20 @@ export const studentAPI = {
   getByClass: (classId: number) => api.get(`/students/class/${classId}`),
 };
 
+export const employeeAPI = {
+  getAll: (params?: { search?: string; page?: number; limit?: number }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    return api.get(`/employees?${queryParams.toString()}`);
+  },
+  getById: (id: number) => api.get(`/employees/${id}`),
+  create: (data: any) => api.post('/employees', data),
+  update: (id: number, data: any) => api.put(`/employees/${id}`, data),
+  delete: (id: number) => api.delete(`/employees/${id}`),
+};
+
 export const smsTemplateAPI = {
   getAll: (params?: { category?: string; search?: string; page?: number; limit?: number }) => {
     const queryParams = new URLSearchParams();

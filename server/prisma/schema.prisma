@@ -13,7 +13,7 @@ datasource db {
 enum UserRole {
   student
   teacher
-  kormochari
+  employee
   madrasa_principal
   super_admin
 }
@@ -80,6 +80,12 @@ model User {
   
   // Teacher specific fields
   has_edit_permission   Boolean?  @default(false)
+  
+  // Employee specific fields
+  designation           String?
+  joining_date          DateTime? @db.Date
+  salary                Decimal?  @db.Decimal(10, 2)
+  address               String?   @db.Text
   
   created_at            DateTime  @default(now())
   updated_at            DateTime  @updatedAt

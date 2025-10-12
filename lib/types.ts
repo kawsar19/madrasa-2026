@@ -2,7 +2,7 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: 'super_admin' | 'madrasa_principal' | 'teacher' | 'student' | 'kormochari';
+  role: 'super_admin' | 'madrasa_principal' | 'teacher' | 'student' | 'employee';
   madrasa_id?: number;
   phone?: string;
   age?: number;
