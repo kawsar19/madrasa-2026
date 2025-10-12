@@ -86,6 +86,8 @@ model User {
   created_sms_templates SmsTemplate[] @relation("SmsTemplateCreator")
   attendance    Attendance[] @relation("StudentAttendance")
   exam_results  ExamResult[] @relation("StudentExamResults")
+  teacher_leaves TeacherLeave[] @relation("TeacherLeaves")
+  reviewed_leaves TeacherLeave[] @relation("ReviewedLeaves")
 
   @@map("users")
 }
@@ -269,6 +271,33 @@ model TeacherAttendance {
   @@index([madrasa_id])
   @@index([teacher_id])
   @@index([date])
+}
+
+model TeacherLeave {
+  id              Int      @id @default(autoincrement())
+  teacher_id      Int
+  leave_type      String   @default("casual") // "casual", "sick", "annual", "emergency", "unpaid"
+  start_date      DateTime @db.Date
+  end_date        DateTime @db.Date
+  total_days      Int
+  reason          String
+  status          String   @default("pending") // "pending", "approved", "rejected", "cancelled"
+  reviewed_by     Int?     // Principal who reviewed
+  reviewed_at     DateTime?
+  review_notes    String?
+  madrasa_id      Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations (using unsafed relation names to avoid circular dependencies)
+  teacher         User?    @relation("TeacherLeaves", fields: [teacher_id], references: [id], onDelete: Cascade)
+  reviewer        User?    @relation("ReviewedLeaves", fields: [reviewed_by], references: [id], onDelete: SetNull)
+
+  @@map("teacher_leaves")
+  @@index([teacher_id])
+  @@index([madrasa_id])
+  @@index([status])
+  @@index([start_date, end_date])
 }
 
 model Exam {

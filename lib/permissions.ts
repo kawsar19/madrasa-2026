@@ -22,7 +22,11 @@ export type Permission =
   | 'manage_income_expense'
   | 'view_income_expense'
   | 'manage_teacher_attendance'
-  | 'view_teacher_attendance';
+  | 'view_teacher_attendance'
+  | 'manage_teacher_leaves'
+  | 'view_teacher_leaves'
+  | 'approve_teacher_leaves'
+  | 'print_student_id_cards';
 
 export interface RolePermissions {
   [key: string]: Permission[];
@@ -58,6 +62,9 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'view_income_expense',
     'manage_teacher_attendance',
     'view_teacher_attendance',
+    'approve_teacher_leaves',
+    'view_teacher_leaves',
+    'print_student_id_cards',
   ],
   teacher: [
     'view_dashboard',
@@ -73,6 +80,9 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'view_sms_history',
     'view_income_expense',
     'view_teacher_attendance',
+    'manage_teacher_leaves',
+    'view_teacher_leaves',
+    'print_student_id_cards',
   ],
   student: [
     'view_dashboard',
@@ -85,6 +95,7 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'manage_students',
     'view_teachers',
     'view_income_expense',
+    'print_student_id_cards',
   ],
 };
 
@@ -194,6 +205,30 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     href: '/dashboard/teacher-attendance',
     icon: 'ClipboardDocumentCheckIcon',
     permission: 'view_teacher_attendance',
+  },
+  {
+    name: 'ছুটির আবেদন',
+    href: '/dashboard/teacher-leaves/request',
+    icon: 'CalendarDaysIcon',
+    permission: 'manage_teacher_leaves',
+  },
+  {
+    name: 'ছুটির ইতিহাস',
+    href: '/dashboard/teacher-leaves/history',
+    icon: 'ClipboardDocumentCheckIcon',
+    permission: 'view_teacher_leaves',
+  },
+  {
+    name: 'ছুটি অনুমোদন',
+    href: '/dashboard/teacher-leaves/approvals',
+    icon: 'CheckCircleIcon',
+    permission: 'approve_teacher_leaves',
+  },
+  {
+    name: 'আইডি কার্ড প্রিন্ট',
+    href: '/dashboard/students/id-cards',
+    icon: 'IdentificationIcon',
+    permission: 'print_student_id_cards',
   },
   {
     name: 'SMS History',

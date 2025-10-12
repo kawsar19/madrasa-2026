@@ -18,6 +18,8 @@ import {
   ClipboardDocumentCheckIcon,
   CalendarDaysIcon,
   XMarkIcon,
+  CheckCircleIcon,
+  IdentificationIcon,
 } from '@heroicons/react/24/outline';
 
 interface SidebarProps {
@@ -45,6 +47,8 @@ export default function Sidebar({ isMobileMenuOpen = false, onClose }: SidebarPr
     BanknotesIcon,
     ClipboardDocumentCheckIcon,
     CalendarDaysIcon,
+    CheckCircleIcon,
+    IdentificationIcon,
   };
 
   const handleLinkClick = () => {

@@ -323,3 +323,33 @@ export const examAPI = {
   delete: (id: number) => api.delete(`/exams/${id}`),
   getAdmitCards: (id: number) => api.get(`/exams/${id}/admit-cards`),
 };
+
+export const teacherLeavesAPI = {
+  getAll: (params?: { status?: string; teacher_id?: number; page?: number; limit?: number }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.status) queryParams.append('status', params.status);
+    if (params?.teacher_id) queryParams.append('teacher_id', params.teacher_id.toString());
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    return api.get(`/teacher-leaves?${queryParams.toString()}`);
+  },
+  getById: (id: number) => api.get(`/teacher-leaves/${id}`),
+  create: (data: {
+    leave_type: string;
+    start_date: string;
+    end_date: string;
+    reason: string;
+  }) => api.post('/teacher-leaves', data),
+  update: (id: number, data: {
+    leave_type?: string;
+    start_date?: string;
+    end_date?: string;
+    reason?: string;
+  }) => api.put(`/teacher-leaves/${id}`, data),
+  cancel: (id: number) => api.patch(`/teacher-leaves/${id}/cancel`),
+  review: (id: number, data: {
+    status: 'approved' | 'rejected';
+    review_notes?: string;
+  }) => api.patch(`/teacher-leaves/${id}/review`, data),
+  getStats: () => api.get('/teacher-leaves/stats/summary'),
+};
