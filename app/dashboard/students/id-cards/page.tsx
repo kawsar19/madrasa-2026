@@ -1,8 +1,15 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { studentAPI } from '@/lib/api';
-import { PrinterIcon, ArrowDownTrayIcon, CheckIcon } from '@heroicons/react/24/outline';
+import { studentAPI, classAPI } from '@/lib/api';
+import { PrinterIcon, ArrowDownTrayIcon, CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { 
+  IDCardTemplate1, 
+  IDCardTemplate2, 
+  IDCardTemplate3, 
+  IDCardTemplate4, 
+  IDCardTemplate5 
+} from '@/components/StudentIDCardTemplates';
 
 interface Student {
   id: number;
@@ -15,7 +22,6 @@ interface Student {
   district?: string;
   age?: number;
   gender?: string;
-  birth_certificate_number?: string;
   madrasa?: {
     id: number;
     name: string;
@@ -23,38 +29,72 @@ interface Student {
   };
   enrollments?: Array<{
     id: number;
-    enrolled_at: string;
-    is_active: boolean;
     class: {
       id: number;
       name: string;
-      description?: string;
     };
   }>;
 }
 
+interface Class {
+  id: number;
+  name: string;
+  description?: string;
+}
+
 export default function StudentIDCardsPage() {
   const [students, setStudents] = useState<Student[]>([]);
+  const [allStudents, setAllStudents] = useState<Student[]>([]);
+  const [classes, setClasses] = useState<Class[]>([]);
   const [selectedStudents, setSelectedStudents] = useState<Set<number>>(new Set());
+  const [selectedClass, setSelectedClass] = useState<string>('');
+  const [selectedTemplate, setSelectedTemplate] = useState<number>(1);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [showTemplateModal, setShowTemplateModal] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    fetchClasses();
     fetchStudents();
   }, []);
+
+  useEffect(() => {
+    filterStudentsByClass();
+  }, [selectedClass, allStudents]);
+
+  const fetchClasses = async () => {
+    try {
+      const response = await classAPI.getAll();
+      setClasses(response.data.data || []);
+    } catch (error) {
+      console.error('Error fetching classes:', error);
+    }
+  };
 
   const fetchStudents = async () => {
     try {
       setLoading(true);
       const response = await studentAPI.getAll({ limit: 100 });
-      // API returns { success, data: [...students], count, pagination }
-      setStudents(response.data.data || []);
+      setAllStudents(response.data.data || []);
     } catch (error) {
       console.error('Error fetching students:', error);
       alert('ছাত্রছাত্রীদের তথ্য লোড করতে সমস্যা হয়েছে');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const filterStudentsByClass = () => {
+    if (!selectedClass) {
+      setStudents(allStudents);
+    } else {
+      const filtered = allStudents.filter(student => 
+        student.enrollments?.some(e => e.class.id === parseInt(selectedClass))
+      );
+      setStudents(filtered);
+      // Clear selection when filter changes
+      setSelectedStudents(new Set());
     }
   };
 
@@ -76,21 +116,24 @@ export default function StudentIDCardsPage() {
     }
   };
 
-  const handleDownloadPDF = async () => {
+  const handleDownloadClick = () => {
     if (selectedStudents.size === 0) {
       alert('অন্তত একজন ছাত্রছাত্রী নির্বাচন করুন');
       return;
     }
+    setShowTemplateModal(true);
+  };
 
+  const handleDownloadPDF = async (templateId: number) => {
     if (!contentRef.current) return;
 
     try {
+      setShowTemplateModal(false);
       setDownloading(true);
       
       const element = contentRef.current;
-      const filename = `Student_ID_Cards_${new Date().getTime()}.pdf`;
+      const filename = `Student_ID_Cards_Template${templateId}_${new Date().getTime()}.pdf`;
       
-      // Get the full HTML with styles
       const styles = Array.from(document.styleSheets)
         .map(styleSheet => {
           try {
@@ -103,7 +146,6 @@ export default function StudentIDCardsPage() {
         })
         .join('\n');
 
-      // Create complete HTML document
       const htmlContent = `
         <!DOCTYPE html>
         <html>
@@ -146,7 +188,6 @@ export default function StudentIDCardsPage() {
         </html>
       `;
 
-      // Call API to generate PDF
       const response = await fetch('/api/generate-admit-cards', {
         method: 'POST',
         headers: {
@@ -163,7 +204,6 @@ export default function StudentIDCardsPage() {
         throw new Error(error.message || 'Failed to generate PDF');
       }
 
-      // Download the PDF
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -175,10 +215,10 @@ export default function StudentIDCardsPage() {
       document.body.removeChild(a);
       
       alert('✅ ID Cards সফলভাবে ডাউনলোড হয়েছে!');
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error generating PDF:', error);
-      
-      const usePrint = confirm(`❌ PDF ডাউনলোড করতে সমস্যা হয়েছে।\n\n${error?.message || 'Unknown error'}\n\nপ্রিন্ট ডায়ালগ খুলবেন? সেখান থেকে "Save as PDF" নির্বাচন করতে পারবেন।`);
+      const err = error as { message?: string };
+      const usePrint = confirm(`❌ PDF ডাউনলোড করতে সমস্যা হয়েছে।\n\n${err?.message || 'Unknown error'}\n\nপ্রিন্ট ডায়ালগ খুলবেন?`);
       
       if (usePrint) {
         window.print();
@@ -190,6 +230,13 @@ export default function StudentIDCardsPage() {
 
   const selectedStudentsList = students.filter(s => selectedStudents.has(s.id));
 
+  const TemplateComponent = 
+    selectedTemplate === 1 ? IDCardTemplate1 :
+    selectedTemplate === 2 ? IDCardTemplate2 :
+    selectedTemplate === 3 ? IDCardTemplate3 :
+    selectedTemplate === 4 ? IDCardTemplate4 :
+    IDCardTemplate5;
+
   return (
     <div className="p-6">
       {/* Header */}
@@ -198,15 +245,38 @@ export default function StudentIDCardsPage() {
         <p className="text-gray-600">ছাত্রছাত্রীদের আইডি কার্ড প্রিন্ট করুন</p>
       </div>
 
-      {/* Action Bar */}
-      <div className="bg-white rounded-xl shadow-lg p-4 mb-6 no-print">
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+      {/* Filter & Action Bar */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6 no-print">
+        {/* Class Filter */}
+        <div className="mb-4">
+          <label className="block text-sm font-bold text-gray-700 mb-2">শ্রেণী অনুসারে ফিল্টার করুন</label>
+          <select
+            value={selectedClass}
+            onChange={(e) => setSelectedClass(e.target.value)}
+            className="w-full md:w-auto px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium"
+          >
+            <option value="">সব শ্রেণী ({allStudents.length} জন)</option>
+            {classes.map((cls) => {
+              const count = allStudents.filter(s => 
+                s.enrollments?.some(e => e.class.id === cls.id)
+              ).length;
+              return (
+                <option key={cls.id} value={cls.id}>
+                  {cls.name} ({count} জন)
+                </option>
+              );
+            })}
+          </select>
+        </div>
+
+        {/* Actions */}
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t">
           <div className="flex items-center gap-4">
             <button
               onClick={selectAll}
               className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium"
             >
-              {selectedStudents.size === students.length ? 'সব বাতিল করুন' : 'সব নির্বাচন করুন'}
+              {selectedStudents.size === students.length && students.length > 0 ? 'সব বাতিল' : 'সব নির্বাচন'}
             </button>
             <span className="text-gray-700 font-medium">
               নির্বাচিত: <span className="text-indigo-600 font-bold">{selectedStudents.size}</span> / {students.length}
@@ -215,7 +285,13 @@ export default function StudentIDCardsPage() {
           
           <div className="flex gap-3">
             <button
-              onClick={handleDownloadPDF}
+              onClick={() => setShowTemplateModal(true)}
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium"
+            >
+              Template পরিবর্তন (#{selectedTemplate})
+            </button>
+            <button
+              onClick={handleDownloadClick}
               disabled={downloading || selectedStudents.size === 0}
               className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -228,7 +304,7 @@ export default function StudentIDCardsPage() {
               className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <PrinterIcon className="h-5 w-5" />
-              প্রিন্ট করুন
+              প্রিন্ট
             </button>
           </div>
         </div>
@@ -239,15 +315,19 @@ export default function StudentIDCardsPage() {
         <div className="flex justify-center items-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
         </div>
+      ) : students.length === 0 ? (
+        <div className="bg-white rounded-xl shadow-md p-12 text-center no-print">
+          <p className="text-xl text-gray-600">এই শ্রেণীতে কোন ছাত্রছাত্রী নেই</p>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6 no-print">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6 no-print">
           {students.map((student) => (
             <button
               key={student.id}
               onClick={() => toggleStudent(student.id)}
               className={`text-left p-4 rounded-lg border-2 transition-all ${
                 selectedStudents.has(student.id)
-                  ? 'border-indigo-600 bg-indigo-50 shadow-lg'
+                  ? 'border-indigo-600 bg-indigo-50 shadow-lg scale-105'
                   : 'border-gray-200 hover:border-indigo-300 hover:bg-gray-50'
               }`}
             >
@@ -256,7 +336,7 @@ export default function StudentIDCardsPage() {
                   <h3 className="font-bold text-gray-900">{student.name}</h3>
                   <p className="text-sm text-gray-600">ID: {student.id}</p>
                   {student.enrollments && student.enrollments.length > 0 && (
-                    <p className="text-sm text-indigo-600 mt-1">
+                    <p className="text-sm text-indigo-600 mt-1 font-semibold">
                       {student.enrollments.map(e => e.class.name).join(', ')}
                     </p>
                   )}
@@ -270,11 +350,167 @@ export default function StudentIDCardsPage() {
         </div>
       )}
 
+      {/* Template Selection Modal */}
+      {showTemplateModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 no-print">
+          <div className="bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-200 sticky top-0 bg-white">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-gray-900">Template নির্বাচন করুন</h2>
+                <button
+                  onClick={() => setShowTemplateModal(false)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <XMarkIcon className="h-6 w-6" />
+                </button>
+              </div>
+              <p className="text-sm text-gray-600 mt-2">আপনার পছন্দের ডিজাইন নির্বাচন করুন</p>
+            </div>
+
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {/* Template 1 */}
+                <div
+                  onClick={() => setSelectedTemplate(1)}
+                  className={`cursor-pointer border-4 rounded-lg p-4 transition-all hover:shadow-xl ${
+                    selectedTemplate === 1 ? 'border-blue-600 bg-blue-50' : 'border-gray-200 hover:border-blue-300'
+                  }`}
+                >
+                  <div className="aspect-[2/3] bg-gradient-to-br from-blue-600 to-indigo-700 rounded-lg mb-3 flex items-center justify-center text-white">
+                    <div className="text-center p-4">
+                      <div className="text-5xl mb-2">🎓</div>
+                      <div className="text-lg font-bold">Classic Blue</div>
+                    </div>
+                  </div>
+                  <h3 className="font-bold text-gray-900 text-center">Template 1</h3>
+                  <p className="text-xs text-gray-600 text-center mt-1">ক্লাসিক নীল ডিজাইন</p>
+                  {selectedTemplate === 1 && (
+                    <div className="mt-2 text-center">
+                      <span className="inline-block bg-blue-600 text-white text-xs px-3 py-1 rounded-full">✓ নির্বাচিত</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Template 2 */}
+                <div
+                  onClick={() => setSelectedTemplate(2)}
+                  className={`cursor-pointer border-4 rounded-lg p-4 transition-all hover:shadow-xl ${
+                    selectedTemplate === 2 ? 'border-green-600 bg-green-50' : 'border-gray-200 hover:border-green-300'
+                  }`}
+                >
+                  <div className="aspect-[2/3] bg-white border-4 border-green-600 rounded-lg mb-3 flex items-center justify-center">
+                    <div className="text-center p-4">
+                      <div className="text-5xl mb-2">☪️</div>
+                      <div className="text-lg font-bold text-green-700">Islamic</div>
+                    </div>
+                  </div>
+                  <h3 className="font-bold text-gray-900 text-center">Template 2</h3>
+                  <p className="text-xs text-gray-600 text-center mt-1">ইসলামিক সবুজ</p>
+                  {selectedTemplate === 2 && (
+                    <div className="mt-2 text-center">
+                      <span className="inline-block bg-green-600 text-white text-xs px-3 py-1 rounded-full">✓ নির্বাচিত</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Template 3 */}
+                <div
+                  onClick={() => setSelectedTemplate(3)}
+                  className={`cursor-pointer border-4 rounded-lg p-4 transition-all hover:shadow-xl ${
+                    selectedTemplate === 3 ? 'border-orange-600 bg-orange-50' : 'border-gray-200 hover:border-orange-300'
+                  }`}
+                >
+                  <div className="aspect-[2/3] bg-white border-4 border-orange-500 rounded-lg mb-3 flex items-center justify-center">
+                    <div className="text-center p-4">
+                      <div className="text-5xl mb-2">🎨</div>
+                      <div className="text-lg font-bold text-orange-700">Colorful</div>
+                    </div>
+                  </div>
+                  <h3 className="font-bold text-gray-900 text-center">Template 3</h3>
+                  <p className="text-xs text-gray-600 text-center mt-1">রঙিন আধুনিক</p>
+                  {selectedTemplate === 3 && (
+                    <div className="mt-2 text-center">
+                      <span className="inline-block bg-orange-600 text-white text-xs px-3 py-1 rounded-full">✓ নির্বাচিত</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Template 4 */}
+                <div
+                  onClick={() => setSelectedTemplate(4)}
+                  className={`cursor-pointer border-4 rounded-lg p-4 transition-all hover:shadow-xl ${
+                    selectedTemplate === 4 ? 'border-gray-800 bg-gray-50' : 'border-gray-200 hover:border-gray-400'
+                  }`}
+                >
+                  <div className="aspect-[2/3] bg-gray-800 rounded-lg mb-3 flex items-center justify-center text-white">
+                    <div className="text-center p-4">
+                      <div className="text-5xl mb-2">🎩</div>
+                      <div className="text-lg font-bold">Professional</div>
+                    </div>
+                  </div>
+                  <h3 className="font-bold text-gray-900 text-center">Template 4</h3>
+                  <p className="text-xs text-gray-600 text-center mt-1">পেশাদার মিনিমাল</p>
+                  {selectedTemplate === 4 && (
+                    <div className="mt-2 text-center">
+                      <span className="inline-block bg-gray-800 text-white text-xs px-3 py-1 rounded-full">✓ নির্বাচিত</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Template 5 */}
+                <div
+                  onClick={() => setSelectedTemplate(5)}
+                  className={`cursor-pointer border-4 rounded-lg p-4 transition-all hover:shadow-xl ${
+                    selectedTemplate === 5 ? 'border-purple-600 bg-purple-50' : 'border-gray-200 hover:border-purple-300'
+                  }`}
+                >
+                  <div className="aspect-[2/3] bg-gradient-to-br from-purple-600 via-pink-500 to-red-500 rounded-3xl mb-3 flex items-center justify-center text-white">
+                    <div className="text-center p-4">
+                      <div className="text-5xl mb-2">✨</div>
+                      <div className="text-lg font-bold">Gradient</div>
+                    </div>
+                  </div>
+                  <h3 className="font-bold text-gray-900 text-center">Template 5</h3>
+                  <p className="text-xs text-gray-600 text-center mt-1">গ্র্যাডিয়েন্ট ডিজাইন</p>
+                  {selectedTemplate === 5 && (
+                    <div className="mt-2 text-center">
+                      <span className="inline-block bg-purple-600 text-white text-xs px-3 py-1 rounded-full">✓ নির্বাচিত</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="mt-8 flex justify-between items-center border-t border-gray-200 pt-6">
+                <div className="text-sm text-gray-600">
+                  <span className="font-semibold">নির্বাচিত:</span> Template #{selectedTemplate}
+                </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowTemplateModal(false)}
+                    className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium flex items-center gap-2"
+                  >
+                    Preview দেখুন
+                  </button>
+                  <button
+                    onClick={() => handleDownloadPDF(selectedTemplate)}
+                    className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium flex items-center gap-2"
+                  >
+                    <ArrowDownTrayIcon className="h-5 w-5" />
+                    ডাউনলোড করুন
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ID Cards Preview/Print Area */}
       <div ref={contentRef} className="space-y-8">
         {selectedStudentsList.map((student, index) => (
           <div key={student.id} className="id-card">
-            <StudentIDCardTemplate student={student} index={index} />
+            <TemplateComponent student={student} index={index} />
           </div>
         ))}
       </div>
@@ -310,95 +546,3 @@ export default function StudentIDCardsPage() {
     </div>
   );
 }
-
-// ID Card Template Component
-function StudentIDCardTemplate({ student, index }: { student: Student; index: number }) {
-  return (
-    <div className="max-w-md mx-auto bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl shadow-2xl overflow-hidden border-4 border-white">
-      {/* Header */}
-      <div className="bg-white py-4 px-6 text-center border-b-4 border-yellow-400">
-        <h2 className="text-xl font-bold text-gray-900">{student.madrasa?.name || 'মাদরাসা'}</h2>
-        <p className="text-sm text-gray-600">{student.madrasa?.address || ''}</p>
-        <div className="mt-2 inline-block bg-indigo-600 text-white px-4 py-1 rounded-full text-sm font-bold">
-          ছাত্র/ছাত্রী পরিচয়পত্র
-        </div>
-      </div>
-
-      {/* Photo & Info Section */}
-      <div className="p-6 text-white">
-        {/* Photo Placeholder */}
-        <div className="flex justify-center mb-4">
-          <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center border-4 border-yellow-400 shadow-lg">
-            <span className="text-6xl font-bold text-indigo-600">
-              {student.name.charAt(0).toUpperCase()}
-            </span>
-          </div>
-        </div>
-
-        {/* Student Information */}
-        <div className="space-y-3 bg-white/10 backdrop-blur-sm rounded-xl p-4">
-          <div className="border-b border-white/30 pb-2">
-            <p className="text-xs text-white/80">নাম</p>
-            <p className="text-lg font-bold">{student.name}</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs text-white/80">আইডি নম্বর</p>
-              <p className="text-sm font-bold text-yellow-300">{String(student.id).padStart(6, '0')}</p>
-            </div>
-            <div>
-              <p className="text-xs text-white/80">শ্রেণী</p>
-              <p className="text-sm font-bold">
-                {student.enrollments && student.enrollments.length > 0 
-                  ? student.enrollments[0].class.name 
-                  : 'N/A'}
-              </p>
-            </div>
-          </div>
-
-          {student.father_name && (
-            <div className="border-t border-white/30 pt-2">
-              <p className="text-xs text-white/80">পিতার নাম</p>
-              <p className="text-sm font-semibold">{student.father_name}</p>
-            </div>
-          )}
-
-          {student.village && (
-            <div>
-              <p className="text-xs text-white/80">গ্রাম</p>
-              <p className="text-sm font-semibold">{student.village}</p>
-            </div>
-          )}
-
-          {student.phone && (
-            <div className="border-t border-white/30 pt-2">
-              <p className="text-xs text-white/80">মোবাইল</p>
-              <p className="text-sm font-semibold">{student.phone}</p>
-            </div>
-          )}
-        </div>
-
-        {/* Signature */}
-        <div className="mt-6 flex justify-between items-end">
-          <div className="text-center">
-            <div className="border-t-2 border-white w-24 mb-1"></div>
-            <p className="text-xs">ছাত্র/ছাত্রী</p>
-          </div>
-          <div className="text-center">
-            <div className="border-t-2 border-white w-24 mb-1"></div>
-            <p className="text-xs">অধ্যক্ষের স্বাক্ষর</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div className="bg-yellow-400 py-2 px-6 text-center">
-        <p className="text-xs font-bold text-gray-900">
-          জারি তারিখ: {new Date().toLocaleDateString('bn-BD')}
-        </p>
-      </div>
-    </div>
-  );
-}
-
