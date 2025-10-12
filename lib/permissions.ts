@@ -40,7 +40,6 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'manage_subscriptions',
     'manage_sms_balance',
     'view_sms_balance',
-    'manage_grade_settings',
   ],
   madrasa_principal: [
     'view_dashboard',
