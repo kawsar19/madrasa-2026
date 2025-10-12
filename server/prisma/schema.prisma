@@ -496,6 +496,24 @@ model LandingPageSetting {
   about_description     String?  @db.Text
   about_image           String?
   
+  // Message 1
+  message1_name         String?
+  message1_designation  String?
+  message1_text         String?  @db.Text
+  message1_image        String?
+  
+  // Message 2
+  message2_name         String?
+  message2_designation  String?
+  message2_text         String?  @db.Text
+  message2_image        String?
+  
+  // Message 3
+  message3_name         String?
+  message3_designation  String?
+  message3_text         String?  @db.Text
+  message3_image        String?
+  
   // Contact Info
   contact_email         String?
   contact_phone         String?

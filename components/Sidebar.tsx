@@ -22,6 +22,7 @@ import {
   IdentificationIcon,
   GlobeAltIcon,
   PhotoIcon,
+  MegaphoneIcon,
 } from '@heroicons/react/24/outline';
 
 interface SidebarProps {
@@ -53,6 +54,7 @@ export default function Sidebar({ isMobileMenuOpen = false, onClose }: SidebarPr
     IdentificationIcon,
     GlobeAltIcon,
     PhotoIcon,
+    MegaphoneIcon,
   };
 
   const handleLinkClick = () => {

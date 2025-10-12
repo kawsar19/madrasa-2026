@@ -24,11 +24,25 @@ export default function LandingPageSettingsPage() {
     hero_subtitle: '',
     about_title: '',
     about_description: '',
+    message1_name: '',
+    message1_designation: '',
+    message1_text: '',
+    message1_image: '',
+    message2_name: '',
+    message2_designation: '',
+    message2_text: '',
+    message2_image: '',
+    message3_name: '',
+    message3_designation: '',
+    message3_text: '',
+    message3_image: '',
     contact_email: '',
     contact_phone: '',
     contact_address: '',
     facebook_url: '',
     youtube_url: '',
+    twitter_url: '',
+    instagram_url: '',
     primary_color: '#3B82F6',
     secondary_color: '#10B981',
     show_classes: true,
@@ -39,6 +53,7 @@ export default function LandingPageSettingsPage() {
   });
   const [madrasaSlug, setMadrasaSlug] = useState('');
   const [customDomain, setCustomDomain] = useState('');
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     fetchSettings();
@@ -60,11 +75,25 @@ export default function LandingPageSettingsPage() {
         hero_subtitle: settings.hero_subtitle || '',
         about_title: settings.about_title || '',
         about_description: settings.about_description || '',
+        message1_name: settings.message1_name || '',
+        message1_designation: settings.message1_designation || '',
+        message1_text: settings.message1_text || '',
+        message1_image: settings.message1_image || '',
+        message2_name: settings.message2_name || '',
+        message2_designation: settings.message2_designation || '',
+        message2_text: settings.message2_text || '',
+        message2_image: settings.message2_image || '',
+        message3_name: settings.message3_name || '',
+        message3_designation: settings.message3_designation || '',
+        message3_text: settings.message3_text || '',
+        message3_image: settings.message3_image || '',
         contact_email: settings.contact_email || '',
         contact_phone: settings.contact_phone || '',
         contact_address: settings.contact_address || '',
         facebook_url: settings.facebook_url || '',
         youtube_url: settings.youtube_url || '',
+        twitter_url: settings.twitter_url || '',
+        instagram_url: settings.instagram_url || '',
         primary_color: settings.primary_color || '#3B82F6',
         secondary_color: settings.secondary_color || '#10B981',
         show_classes: settings.show_classes !== false,
@@ -141,6 +170,50 @@ export default function LandingPageSettingsPage() {
     } catch (error: any) {
       console.error('Error updating domain:', error);
       alert(error.response?.data?.error || 'Domain আপডেট করতে সমস্যা হয়েছে');
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName: 'message1_image' | 'message2_image' | 'message3_image') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      alert('শুধুমাত্র ছবি ফাইল আপলোড করুন');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('ছবির সাইজ সর্বোচ্চ 5MB হতে পারে');
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const token = localStorage.getItem('token');
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await axios.post(`${API_URL}/landing-page/upload`, formData, {
+        headers: { 
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      // Update form data with the uploaded image URL
+      setFormData(prev => ({
+        ...prev,
+        [fieldName]: response.data.data.url
+      }));
+
+      alert('✅ ছবি সফলভাবে আপলোড হয়েছে!');
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      alert('ছবি আপলোড করতে সমস্যা হয়েছে');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -283,6 +356,213 @@ export default function LandingPageSettingsPage() {
               rows={5}
               className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
             />
+          </div>
+        </div>
+      </div>
+
+      {/* Message 1 */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">বাণী ১ (যেমন: প্রতিষ্ঠাতা, মোহতামিম, সভাপতি)</h2>
+        <div className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">নাম</label>
+              <input
+                type="text"
+                name="message1_name"
+                value={formData.message1_name}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="মাওলানা আবদুল করিম"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">পদবী</label>
+              <input
+                type="text"
+                name="message1_designation"
+                value={formData.message1_designation}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="প্রতিষ্ঠাতা / মোহতামিম / সভাপতি"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">বাণী</label>
+            <textarea
+              name="message1_text"
+              value={formData.message1_text}
+              onChange={handleInputChange}
+              rows={4}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+              placeholder="শিক্ষা হলো মানুষের মানবিকতা বিকাশের প্রধান মাধ্যম..."
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">ছবি (optional)</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleImageUpload(e, 'message1_image')}
+              disabled={uploading}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+            {uploading && <p className="text-sm text-indigo-600 mt-1">আপলোড হচ্ছে...</p>}
+            {formData.message1_image && (
+              <div className="mt-2 flex items-center gap-2">
+                <img 
+                  src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${formData.message1_image}`}
+                  alt="Message 1" 
+                  className="w-16 h-16 rounded-full object-cover border-2 border-gray-300"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, message1_image: '' }))}
+                  className="text-sm text-red-600 hover:text-red-700"
+                >
+                  Remove
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Message 2 */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">বাণী ২</h2>
+        <div className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">নাম</label>
+              <input
+                type="text"
+                name="message2_name"
+                value={formData.message2_name}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="হাফেজ মোহাম্মদ রহিম"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">পদবী</label>
+              <input
+                type="text"
+                name="message2_designation"
+                value={formData.message2_designation}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="সভাপতি / সেক্রেটারি"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">বাণী</label>
+            <textarea
+              name="message2_text"
+              value={formData.message2_text}
+              onChange={handleInputChange}
+              rows={4}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+              placeholder="আমাদের প্রতিষ্ঠানে শিক্ষার্থীদের জন্য সর্বোত্তম শিক্ষার পরিবেশ নিশ্চিত করা হয়..."
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">ছবি (optional)</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleImageUpload(e, 'message2_image')}
+              disabled={uploading}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+            {uploading && <p className="text-sm text-indigo-600 mt-1">আপলোড হচ্ছে...</p>}
+            {formData.message2_image && (
+              <div className="mt-2 flex items-center gap-2">
+                <img 
+                  src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${formData.message2_image}`}
+                  alt="Message 2" 
+                  className="w-16 h-16 rounded-full object-cover border-2 border-gray-300"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, message2_image: '' }))}
+                  className="text-sm text-red-600 hover:text-red-700"
+                >
+                  Remove
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Message 3 */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">বাণী ৩</h2>
+        <div className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">নাম</label>
+              <input
+                type="text"
+                name="message3_name"
+                value={formData.message3_name}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="মাওলানা সাইফুল ইসলাম"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">পদবী</label>
+              <input
+                type="text"
+                name="message3_designation"
+                value={formData.message3_designation}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="শিক্ষা সচিব"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">বাণী</label>
+            <textarea
+              name="message3_text"
+              value={formData.message3_text}
+              onChange={handleInputChange}
+              rows={4}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+              placeholder="শিক্ষার্থীদের সামগ্রিক উন্নয়নে আমরা প্রতিশ্রুতিবদ্ধ..."
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">ছবি (optional)</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleImageUpload(e, 'message3_image')}
+              disabled={uploading}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+            {uploading && <p className="text-sm text-indigo-600 mt-1">আপলোড হচ্ছে...</p>}
+            {formData.message3_image && (
+              <div className="mt-2 flex items-center gap-2">
+                <img 
+                  src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${formData.message3_image}`}
+                  alt="Message 3" 
+                  className="w-16 h-16 rounded-full object-cover border-2 border-gray-300"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, message3_image: '' }))}
+                  className="text-sm text-red-600 hover:text-red-700"
+                >
+                  Remove
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

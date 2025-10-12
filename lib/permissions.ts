@@ -244,6 +244,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     permission: 'manage_landing_page',
   },
   {
+    name: 'Announcements',
+    href: '/dashboard/landing-page/announcements',
+    icon: 'MegaphoneIcon',
+    permission: 'manage_landing_page',
+  },
+  {
     name: 'SMS History',
     href: '/dashboard/sms-history',
     icon: 'ChatBubbleLeftRightIcon',
