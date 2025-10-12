@@ -89,23 +89,24 @@ async function main() {
 
     console.log('✅ Teacher created:', teacher.name);
 
-    // Create kormochari (staff)
-    const kormochari = await prisma.user.upsert({
-      where: { email: 'kormochari@defaultmadrasa.com' },
+    // Create employee (staff)
+    const employee = await prisma.user.upsert({
+      where: { email: 'employee@defaultmadrasa.com' },
       update: {},
       create: {
         name: 'Abdul Karim',
-        email: 'kormochari@defaultmadrasa.com',
+        email: 'employee@defaultmadrasa.com',
         password: hashedPassword,
-        role: 'kormochari',
+        role: 'employee',
         phone: '01700000004',
         madrasa_id: madrasa.id,
         age: 38,
+        designation: 'অফিস সহায়ক',
         is_active: true
       }
     });
 
-    console.log('✅ Kormochari created:', kormochari.name);
+    console.log('✅ Employee created:', employee.name);
 
     // Create sample students
     const students = [
