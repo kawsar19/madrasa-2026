@@ -45,8 +45,36 @@ interface TemplateProps {
 // Template 1: Modern Blue
 export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
   <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
+    {/* Navigation Menu */}
+    <nav className="bg-white shadow-md sticky top-0 z-50">
+      <div className="max-w-6xl mx-auto px-4 py-4">
+        <div className="flex justify-between items-center">
+          <h1 className="text-xl font-bold text-gray-900">{data.madrasa.name}</h1>
+          <div className="hidden md:flex space-x-6">
+            <a href="#hero" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">Home</a>
+            <a href="#about" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">সম্পর্কে</a>
+            {data.settings.show_classes && (
+              <a href="#classes" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">ক্লাস</a>
+            )}
+            {data.settings.show_teachers && (
+              <a href="#teachers" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">শিক্ষকগণ</a>
+            )}
+            {data.settings.show_gallery && (
+              <a href="#gallery" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">Gallery</a>
+            )}
+            {data.settings.show_announcements && (
+              <a href="#announcements" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">খবর</a>
+            )}
+            {data.settings.show_contact && (
+              <a href="#contact" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">যোগাযোগ</a>
+            )}
+          </div>
+        </div>
+      </div>
+    </nav>
+
     {/* Hero Section */}
-    <section className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-20 px-4">
+    <section id="hero" className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-20 px-4">
       <div className="max-w-6xl mx-auto text-center">
         <h1 className="text-5xl md:text-6xl font-bold mb-6">
           {data.settings.hero_title || data.madrasa.name}
@@ -64,7 +92,7 @@ export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
     </section>
 
     {/* About Section */}
-    <section className="py-16 px-4">
+    <section id="about" className="py-16 px-4">
       <div className="max-w-6xl mx-auto">
         <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">
           {data.settings.about_title || 'আমাদের সম্পর্কে'}
@@ -84,7 +112,7 @@ export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
 
     {/* Classes Section */}
     {data.settings.show_classes && data.classes && data.classes.length > 0 && (
-      <section className="py-16 px-4 bg-gray-50">
+      <section id="classes" className="py-16 px-4 bg-gray-50">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">আমাদের ক্লাসগুলি</h2>
           <div className="grid md:grid-cols-3 gap-6">
@@ -99,9 +127,59 @@ export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
       </section>
     )}
 
+    {/* Gallery Section */}
+    {data.settings.show_gallery && data.landing_page_gallery && data.landing_page_gallery.length > 0 && (
+      <section id="gallery" className="py-16 px-4 bg-gray-50">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">Gallery</h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            {data.landing_page_gallery.map((image: any) => (
+              <div key={image.id} className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
+                <div className="aspect-video bg-gray-100">
+                  <img 
+                    src={image.image_url} 
+                    alt={image.title || 'Gallery'} 
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                {image.title && (
+                  <div className="p-4">
+                    <h3 className="font-bold text-gray-900">{image.title}</h3>
+                    {image.description && (
+                      <p className="text-sm text-gray-600 mt-1">{image.description}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
+    {/* Announcements Section */}
+    {data.settings.show_announcements && data.landing_page_announcements && data.landing_page_announcements.length > 0 && (
+      <section id="announcements" className="py-16 px-4">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">সর্বশেষ খবর</h2>
+          <div className="space-y-4">
+            {data.landing_page_announcements.map((announcement: any) => (
+              <div key={announcement.id} className="bg-white p-6 rounded-xl shadow-md border-l-4 border-blue-600">
+                <h3 className="text-xl font-bold text-gray-900 mb-2">{announcement.title}</h3>
+                <p className="text-gray-700 mb-2">{announcement.content}</p>
+                <p className="text-sm text-gray-500">
+                  {new Date(announcement.published_date).toLocaleDateString('bn-BD')}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
     {/* Contact Section */}
     {data.settings.show_contact && (
-      <section className="py-16 px-4">
+      <section id="contact" className="py-16 px-4 bg-blue-50">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">যোগাযোগ</h2>
           <div className="grid md:grid-cols-3 gap-8">
@@ -144,8 +222,23 @@ export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
 // Template 2: Green Islamic
 export const LandingTemplate2: React.FC<TemplateProps> = ({ data }) => (
   <div className="min-h-screen">
+    {/* Navigation */}
+    <nav className="bg-green-700 text-white sticky top-0 z-50">
+      <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+        <h1 className="text-xl font-bold">{data.madrasa.name}</h1>
+        <div className="hidden md:flex space-x-6">
+          <a href="#hero" className="hover:text-green-200 transition-colors">Home</a>
+          <a href="#about" className="hover:text-green-200 transition-colors">সম্পর্কে</a>
+          {data.settings.show_classes && <a href="#classes" className="hover:text-green-200 transition-colors">ক্লাস</a>}
+          {data.settings.show_gallery && <a href="#gallery" className="hover:text-green-200 transition-colors">Gallery</a>}
+          {data.settings.show_announcements && <a href="#announcements" className="hover:text-green-200 transition-colors">খবর</a>}
+          {data.settings.show_contact && <a href="#contact" className="hover:text-green-200 transition-colors">যোগাযোগ</a>}
+        </div>
+      </div>
+    </nav>
+
     {/* Hero */}
-    <section className="bg-gradient-to-r from-green-700 to-teal-600 text-white py-24 px-4">
+    <section id="hero" className="bg-gradient-to-r from-green-700 to-teal-600 text-white py-24 px-4">
       <div className="max-w-6xl mx-auto text-center">
         <div className="text-6xl mb-6">☪️</div>
         <h1 className="text-5xl md:text-6xl font-bold mb-6">
@@ -172,7 +265,7 @@ export const LandingTemplate2: React.FC<TemplateProps> = ({ data }) => (
 
     {/* Classes */}
     {data.settings.show_classes && data.classes && data.classes.length > 0 && (
-      <section className="py-16 px-4">
+      <section id="classes" className="py-16 px-4">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">ক্লাসসমূহ</h2>
           <div className="grid md:grid-cols-4 gap-4">
@@ -186,9 +279,46 @@ export const LandingTemplate2: React.FC<TemplateProps> = ({ data }) => (
       </section>
     )}
 
+    {/* Gallery */}
+    {data.settings.show_gallery && data.landing_page_gallery && data.landing_page_gallery.length > 0 && (
+      <section id="gallery" className="py-16 px-4 bg-green-50">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-bold text-center text-green-900 mb-12">Gallery</h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            {data.landing_page_gallery.map((image: any) => (
+              <div key={image.id} className="bg-white rounded-xl shadow-lg overflow-hidden">
+                <img src={image.image_url} alt={image.title} className="w-full aspect-video object-cover" />
+                {image.title && <div className="p-4"><h3 className="font-bold">{image.title}</h3></div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
+    {/* Announcements */}
+    {data.settings.show_announcements && data.landing_page_announcements && data.landing_page_announcements.length > 0 && (
+      <section id="announcements" className="py-16 px-4">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">সর্বশেষ খবর</h2>
+          <div className="space-y-4">
+            {data.landing_page_announcements.map((announcement: any) => (
+              <div key={announcement.id} className="bg-white p-6 rounded-xl shadow-md border-l-4 border-green-600">
+                <h3 className="text-xl font-bold text-gray-900 mb-2">{announcement.title}</h3>
+                <p className="text-gray-700">{announcement.content}</p>
+                <p className="text-sm text-gray-500 mt-2">
+                  {new Date(announcement.published_date).toLocaleDateString('bn-BD')}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
     {/* Contact */}
     {data.settings.show_contact && (
-      <section className="py-16 px-4 bg-green-50">
+      <section id="contact" className="py-16 px-4 bg-green-50">
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-4xl font-bold text-green-900 mb-8">যোগাযোগ করুন</h2>
           <div className="bg-white p-8 rounded-2xl shadow-lg">

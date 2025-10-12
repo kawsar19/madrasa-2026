@@ -238,6 +238,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     permission: 'manage_landing_page',
   },
   {
+    name: 'Gallery Management',
+    href: '/dashboard/landing-page/gallery',
+    icon: 'PhotoIcon',
+    permission: 'manage_landing_page',
+  },
+  {
     name: 'SMS History',
     href: '/dashboard/sms-history',
     icon: 'ChatBubbleLeftRightIcon',
