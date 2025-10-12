@@ -32,6 +32,9 @@ class Madrasa {
         email: true,
         website: true,
         principal_name: true,
+        slug: true,
+        custom_domain: true,
+        domain_verified: true,
         is_active: true,
         subscription_plan: true,
         subscription_expires_at: true,
@@ -59,6 +62,9 @@ class Madrasa {
         email: true,
         website: true,
         principal_name: true,
+        slug: true,
+        custom_domain: true,
+        domain_verified: true,
         is_active: true,
         subscription_plan: true,
         subscription_expires_at: true,
@@ -73,20 +79,30 @@ class Madrasa {
 
   // Update madrasa
   static async update(id, madrasaData) {
-    const { name, address, phone, email, website, principal_name, subscription_plan, is_active } = madrasaData;
+    const { name, address, phone, email, website, principal_name, subscription_plan, is_active, slug, custom_domain } = madrasaData;
+    
+    const updateData = {
+      name,
+      address,
+      phone,
+      email,
+      website,
+      principal_name,
+      subscription_plan,
+      is_active
+    };
+    
+    // Only super_admin can update slug and custom_domain
+    if (slug !== undefined) {
+      updateData.slug = slug.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    }
+    if (custom_domain !== undefined) {
+      updateData.custom_domain = custom_domain || null;
+    }
     
     const madrasa = await prisma.madrasa.update({
       where: { id: parseInt(id) },
-      data: {
-        name,
-        address,
-        phone,
-        email,
-        website,
-        principal_name,
-        subscription_plan,
-        is_active
-      }
+      data: updateData
     });
     
     return madrasa;

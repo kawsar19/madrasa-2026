@@ -33,6 +33,9 @@ export interface Madrasa {
   email: string;
   website?: string;
   principal_name: string;
+  slug?: string;
+  custom_domain?: string;
+  domain_verified?: boolean;
   is_active: boolean;
   subscription_plan: 'basic' | 'premium' | 'enterprise';
   subscription_expires_at?: string;

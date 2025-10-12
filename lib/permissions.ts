@@ -26,7 +26,8 @@ export type Permission =
   | 'manage_teacher_leaves'
   | 'view_teacher_leaves'
   | 'approve_teacher_leaves'
-  | 'print_student_id_cards';
+  | 'print_student_id_cards'
+  | 'manage_landing_page';
 
 export interface RolePermissions {
   [key: string]: Permission[];
@@ -64,6 +65,7 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'approve_teacher_leaves',
     'view_teacher_leaves',
     'print_student_id_cards',
+    'manage_landing_page',
   ],
   teacher: [
     'view_dashboard',
@@ -228,6 +230,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     href: '/dashboard/students/id-cards',
     icon: 'IdentificationIcon',
     permission: 'print_student_id_cards',
+  },
+  {
+    name: 'Landing Page',
+    href: '/dashboard/landing-page/settings',
+    icon: 'GlobeAltIcon',
+    permission: 'manage_landing_page',
   },
   {
     name: 'SMS History',

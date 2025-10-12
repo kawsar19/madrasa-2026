@@ -44,6 +44,8 @@ export default function MadrasasPage() {
     principal_email: '',
     principal_password: '',
     subscription_plan: 'basic' as 'basic' | 'premium' | 'enterprise',
+    slug: '',
+    custom_domain: '',
   });
 
   const [subscriptionData, setSubscriptionData] = useState({
@@ -129,6 +131,8 @@ export default function MadrasasPage() {
       principal_email: '',
       principal_password: '',
       subscription_plan: madrasa.subscription_plan,
+      slug: madrasa.slug || '',
+      custom_domain: madrasa.custom_domain || '',
     });
     setSelectedMadrasa(madrasa);
     setShowEditModal(true);
@@ -736,6 +740,36 @@ export default function MadrasasPage() {
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm form-input"
                 />
+              </div>
+
+              {/* Landing Page Settings */}
+              <div className="border-t-2 border-gray-200 pt-4 mt-4">
+                <h4 className="text-md font-semibold text-gray-900 mb-3">🌐 Landing Page Settings</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Slug (URL)</label>
+                    <input
+                      type="text"
+                      value={formData.slug}
+                      onChange={(e) => setFormData({ ...formData, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') })}
+                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm form-input"
+                      placeholder="my-madrasa"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">URL: yourapp.com/{formData.slug || 'slug'}</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">Custom Domain</label>
+                    <input
+                      type="text"
+                      value={formData.custom_domain}
+                      onChange={(e) => setFormData({ ...formData, custom_domain: e.target.value.toLowerCase() })}
+                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm form-input"
+                      placeholder="www.madrasa.com"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">ঐচ্ছিক: নিজস্ব domain</p>
+                  </div>
+                </div>
               </div>
 
               <div className="flex gap-2 pt-4">

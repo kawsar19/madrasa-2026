@@ -20,6 +20,7 @@ import {
   XMarkIcon,
   CheckCircleIcon,
   IdentificationIcon,
+  GlobeAltIcon,
 } from '@heroicons/react/24/outline';
 
 interface SidebarProps {
@@ -49,6 +50,7 @@ export default function Sidebar({ isMobileMenuOpen = false, onClose }: SidebarPr
     CalendarDaysIcon,
     CheckCircleIcon,
     IdentificationIcon,
+    GlobeAltIcon,
   };
 
   const handleLinkClick = () => {

@@ -32,6 +32,9 @@ model Madrasa {
   email                 String?
   website               String?
   principal_name        String?
+  slug                  String?           @unique
+  custom_domain         String?           @unique
+  domain_verified       Boolean           @default(false)
   is_active             Boolean           @default(true)
   subscription_plan     SubscriptionPlan  @default(basic)
   subscription_expires_at DateTime?
@@ -45,6 +48,9 @@ model Madrasa {
   subjects              Subject[]
   sms_templates         SmsTemplate[]
   donors                Donor[]
+  landing_page_settings LandingPageSetting?
+  landing_page_gallery  LandingPageGallery[]
+  landing_page_announcements LandingPageAnnouncement[]
 
   @@map("madrasas")
 }
@@ -470,4 +476,97 @@ model Expense {
   @@index([madrasa_id])
   @@index([category_id])
   @@index([date])
+}
+
+// Landing Page System
+model LandingPageSetting {
+  id                    Int      @id @default(autoincrement())
+  madrasa_id            Int      @unique
+  
+  // Template Selection
+  template_id           Int      @default(1) // 1-5 different templates
+  
+  // Hero Section
+  hero_title            String?
+  hero_subtitle         String?
+  hero_image            String?
+  
+  // About Section
+  about_title           String?
+  about_description     String?  @db.Text
+  about_image           String?
+  
+  // Contact Info
+  contact_email         String?
+  contact_phone         String?
+  contact_address       String?  @db.Text
+  
+  // Social Media
+  facebook_url          String?
+  youtube_url           String?
+  twitter_url           String?
+  instagram_url         String?
+  
+  // Styling
+  primary_color         String   @default("#3B82F6")
+  secondary_color       String   @default("#10B981")
+  
+  // Features Toggle
+  show_classes          Boolean  @default(true)
+  show_teachers         Boolean  @default(true)
+  show_gallery          Boolean  @default(true)
+  show_announcements    Boolean  @default(true)
+  show_contact          Boolean  @default(true)
+  
+  // SEO
+  meta_title            String?
+  meta_description      String?
+  meta_keywords         String?
+  
+  is_active             Boolean  @default(true)
+  created_at            DateTime @default(now())
+  updated_at            DateTime @updatedAt
+  
+  // Relations
+  madrasa               Madrasa  @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+  
+  @@map("landing_page_settings")
+  @@index([madrasa_id])
+}
+
+model LandingPageGallery {
+  id              Int      @id @default(autoincrement())
+  madrasa_id      Int
+  title           String?
+  image_url       String
+  description     String?
+  display_order   Int      @default(0)
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  
+  // Relations
+  madrasa         Madrasa  @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+  
+  @@map("landing_page_gallery")
+  @@index([madrasa_id])
+  @@index([display_order])
+}
+
+model LandingPageAnnouncement {
+  id              Int      @id @default(autoincrement())
+  madrasa_id      Int
+  title           String
+  content         String   @db.Text
+  published_date  DateTime @db.Date
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  
+  // Relations
+  madrasa         Madrasa  @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+  
+  @@map("landing_page_announcements")
+  @@index([madrasa_id])
+  @@index([published_date])
 }

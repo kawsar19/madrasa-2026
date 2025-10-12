@@ -1,0 +1,496 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import axios from 'axios';
+import { 
+  SwatchIcon, 
+  GlobeAltIcon, 
+  PhotoIcon,
+  EyeIcon,
+  CheckIcon
+} from '@heroicons/react/24/outline';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+
+export default function LandingPageSettingsPage() {
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState(1);
+  const [formData, setFormData] = useState({
+    template_id: 1,
+    hero_title: '',
+    hero_subtitle: '',
+    about_title: '',
+    about_description: '',
+    contact_email: '',
+    contact_phone: '',
+    contact_address: '',
+    facebook_url: '',
+    youtube_url: '',
+    primary_color: '#3B82F6',
+    secondary_color: '#10B981',
+    show_classes: true,
+    show_teachers: true,
+    show_gallery: true,
+    show_announcements: true,
+    show_contact: true,
+  });
+  const [madrasaSlug, setMadrasaSlug] = useState('');
+  const [customDomain, setCustomDomain] = useState('');
+
+  useEffect(() => {
+    fetchSettings();
+    fetchMadrasaInfo();
+  }, []);
+
+  const fetchSettings = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API_URL}/landing-page/settings`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      const settings = response.data.data;
+      setFormData({
+        template_id: settings.template_id || 1,
+        hero_title: settings.hero_title || '',
+        hero_subtitle: settings.hero_subtitle || '',
+        about_title: settings.about_title || '',
+        about_description: settings.about_description || '',
+        contact_email: settings.contact_email || '',
+        contact_phone: settings.contact_phone || '',
+        contact_address: settings.contact_address || '',
+        facebook_url: settings.facebook_url || '',
+        youtube_url: settings.youtube_url || '',
+        primary_color: settings.primary_color || '#3B82F6',
+        secondary_color: settings.secondary_color || '#10B981',
+        show_classes: settings.show_classes !== false,
+        show_teachers: settings.show_teachers !== false,
+        show_gallery: settings.show_gallery !== false,
+        show_announcements: settings.show_announcements !== false,
+        show_contact: settings.show_contact !== false,
+      });
+      setSelectedTemplate(settings.template_id || 1);
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchMadrasaInfo = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API_URL}/madrasas/${user?.madrasa_id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      const madrasa = response.data.data;
+      setMadrasaSlug(madrasa.slug || '');
+      setCustomDomain(madrasa.custom_domain || '');
+    } catch (error) {
+      console.error('Error fetching madrasa:', error);
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target;
+    
+    if (type === 'checkbox') {
+      const checked = (e.target as HTMLInputElement).checked;
+      setFormData(prev => ({ ...prev, [name]: checked }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
+  };
+
+  const handleTemplateChange = (templateId: number) => {
+    setSelectedTemplate(templateId);
+    setFormData(prev => ({ ...prev, template_id: templateId }));
+  };
+
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      const token = localStorage.getItem('token');
+      await axios.put(`${API_URL}/landing-page/settings`, formData, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      alert('✅ সেটিংস সফলভাবে সংরক্ষিত হয়েছে!');
+    } catch (error) {
+      console.error('Error saving settings:', error);
+      alert('সেটিংস সংরক্ষণ করতে সমস্যা হয়েছে');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDomainUpdate = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      await axios.put(`${API_URL}/landing-page/domain`, {
+        slug: madrasaSlug,
+        custom_domain: customDomain
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      alert('✅ Domain সেটিংস আপডেট হয়েছে!');
+    } catch (error: any) {
+      console.error('Error updating domain:', error);
+      alert(error.response?.data?.error || 'Domain আপডেট করতে সমস্যা হয়েছে');
+    }
+  };
+
+  const templates = [
+    { id: 1, name: 'Modern Blue', icon: '🎓', color: 'from-blue-600 to-indigo-700' },
+    { id: 2, name: 'Islamic Green', icon: '☪️', color: 'from-green-700 to-teal-600' },
+    { id: 3, name: 'Vibrant Orange', icon: '🎨', color: 'from-orange-500 to-pink-600' },
+    { id: 4, name: 'Professional', icon: '🎩', color: 'from-gray-800 to-gray-900' },
+    { id: 5, name: 'Elegant Purple', icon: '✨', color: 'from-purple-600 to-pink-600' },
+  ];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto">
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-gray-900">Landing Page Settings</h1>
+        <p className="text-gray-600 mt-1">আপনার মাদরাসার ওয়েবসাইট কাস্টমাইজ করুন</p>
+      </div>
+
+      {/* Preview & Domain Info */}
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl p-6 mb-6">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <p className="text-sm opacity-90 mb-1">আপনার Landing Page URL:</p>
+            {madrasaSlug && (
+              <p className="text-lg font-bold">
+                {window.location.origin}/{madrasaSlug}
+              </p>
+            )}
+            {customDomain && (
+              <p className="text-sm opacity-90 mt-2">
+                Custom Domain: {customDomain}
+              </p>
+            )}
+          </div>
+          {madrasaSlug && (
+            <a
+              href={`/${madrasaSlug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 bg-white text-blue-600 px-6 py-3 rounded-lg font-bold hover:bg-blue-50 transition-colors"
+            >
+              <EyeIcon className="w-5 h-5" />
+              Preview দেখুন
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Template Selection */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <PhotoIcon className="w-6 h-6 text-indigo-600" />
+          Template নির্বাচন করুন
+        </h2>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          {templates.map((template) => (
+            <button
+              key={template.id}
+              onClick={() => handleTemplateChange(template.id)}
+              className={`p-6 rounded-xl border-4 transition-all ${
+                selectedTemplate === template.id
+                  ? 'border-indigo-600 bg-indigo-50 scale-105'
+                  : 'border-gray-200 hover:border-indigo-300'
+              }`}
+            >
+              <div className={`text-4xl mb-2 bg-gradient-to-r ${template.color} w-16 h-16 mx-auto rounded-lg flex items-center justify-center`}>
+                <span className="filter drop-shadow-lg">{template.icon}</span>
+              </div>
+              <p className="text-sm font-bold text-gray-900">{template.name}</p>
+              {selectedTemplate === template.id && (
+                <div className="mt-2">
+                  <span className="inline-flex items-center gap-1 bg-indigo-600 text-white text-xs px-2 py-1 rounded-full">
+                    <CheckIcon className="w-3 h-3" />
+                    নির্বাচিত
+                  </span>
+                </div>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Hero Section Settings */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">Hero Section</h2>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Hero Title</label>
+            <input
+              type="text"
+              name="hero_title"
+              value={formData.hero_title}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="আমাদের মাদরাসায় স্বাগতম"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Hero Subtitle</label>
+            <input
+              type="text"
+              name="hero_subtitle"
+              value={formData.hero_subtitle}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="ইসলামী শিক্ষায় শিক্ষিত হোন"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* About Section */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">About Section</h2>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">About Title</label>
+            <input
+              type="text"
+              name="about_title"
+              value={formData.about_title}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">About Description</label>
+            <textarea
+              name="about_description"
+              value={formData.about_description}
+              onChange={handleInputChange}
+              rows={5}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Contact Information */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">যোগাযোগের তথ্য</h2>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Email</label>
+            <input
+              type="email"
+              name="contact_email"
+              value={formData.contact_email}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Phone</label>
+            <input
+              type="tel"
+              name="contact_phone"
+              value={formData.contact_phone}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-sm font-bold text-gray-700 mb-2">Address</label>
+            <textarea
+              name="contact_address"
+              value={formData.contact_address}
+              onChange={handleInputChange}
+              rows={2}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Social Media */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">Social Media</h2>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Facebook URL</label>
+            <input
+              type="url"
+              name="facebook_url"
+              value={formData.facebook_url}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="https://facebook.com/your-page"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">YouTube URL</label>
+            <input
+              type="url"
+              name="youtube_url"
+              value={formData.youtube_url}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="https://youtube.com/your-channel"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Colors */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <SwatchIcon className="w-6 h-6 text-indigo-600" />
+          রঙ নির্বাচন
+        </h2>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Primary Color</label>
+            <div className="flex gap-2">
+              <input
+                type="color"
+                name="primary_color"
+                value={formData.primary_color}
+                onChange={handleInputChange}
+                className="h-12 w-20 rounded cursor-pointer"
+              />
+              <input
+                type="text"
+                value={formData.primary_color}
+                onChange={(e) => setFormData(prev => ({ ...prev, primary_color: e.target.value }))}
+                className="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Secondary Color</label>
+            <div className="flex gap-2">
+              <input
+                type="color"
+                name="secondary_color"
+                value={formData.secondary_color}
+                onChange={handleInputChange}
+                className="h-12 w-20 rounded cursor-pointer"
+              />
+              <input
+                type="text"
+                value={formData.secondary_color}
+                onChange={(e) => setFormData(prev => ({ ...prev, secondary_color: e.target.value }))}
+                className="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Features Toggle */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">Features দেখান/লুকান</h2>
+        <div className="grid md:grid-cols-3 gap-4">
+          {[
+            { name: 'show_classes', label: 'ক্লাসসমূহ' },
+            { name: 'show_teachers', label: 'শিক্ষকগণ' },
+            { name: 'show_gallery', label: 'Gallery' },
+            { name: 'show_announcements', label: 'Announcements' },
+            { name: 'show_contact', label: 'যোগাযোগ' },
+          ].map((feature) => (
+            <label key={feature.name} className="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
+              <input
+                type="checkbox"
+                name={feature.name}
+                checked={formData[feature.name as keyof typeof formData] as boolean}
+                onChange={handleInputChange}
+                className="w-5 h-5 text-indigo-600 rounded"
+              />
+              <span className="font-medium text-gray-900">{feature.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Domain Settings */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <GlobeAltIcon className="w-6 h-6 text-indigo-600" />
+          Domain Settings
+        </h2>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">
+              Subdomain/Slug (URL friendly name)
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="text-gray-600">{window.location.origin}/</span>
+              <input
+                type="text"
+                value={madrasaSlug}
+                onChange={(e) => setMadrasaSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
+                className="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="my-madrasa"
+              />
+            </div>
+            <p className="text-xs text-gray-500 mt-1">শুধু lowercase letters, numbers এবং hyphens</p>
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">
+              Custom Domain (ঐচ্ছিক)
+            </label>
+            <input
+              type="text"
+              value={customDomain}
+              onChange={(e) => setCustomDomain(e.target.value.toLowerCase())}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="www.your-madrasa.com"
+            />
+            <p className="text-xs text-gray-500 mt-1">আপনার নিজস্ব domain যোগ করুন</p>
+          </div>
+          <button
+            onClick={handleDomainUpdate}
+            className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+          >
+            Domain আপডেট করুন
+          </button>
+        </div>
+      </div>
+
+      {/* Save Button */}
+      <div className="flex gap-4">
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="flex-1 bg-gradient-to-r from-green-600 to-teal-600 text-white font-bold py-4 px-6 rounded-lg hover:from-green-700 hover:to-teal-700 transition-all shadow-lg disabled:opacity-50"
+        >
+          {saving ? 'সংরক্ষণ হচ্ছে...' : '✓ সংরক্ষণ করুন'}
+        </button>
+        {madrasaSlug && (
+          <a
+            href={`/${madrasaSlug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-indigo-600 text-white font-bold py-4 px-6 rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2"
+          >
+            <EyeIcon className="w-5 h-5" />
+            Preview
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
