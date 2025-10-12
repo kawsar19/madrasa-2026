@@ -45,6 +45,28 @@ export default function LandingPageSettingsPage() {
     instagram_url: '',
     primary_color: '#3B82F6',
     secondary_color: '#10B981',
+    show_stats: true,
+    stat1_number: '500+',
+    stat1_label: 'শিক্ষার্থী',
+    stat2_number: '50+',
+    stat2_label: 'শিক্ষক',
+    stat3_number: '10+',
+    stat3_label: 'বছরের অভিজ্ঞতা',
+    stat4_number: '100+',
+    stat4_label: 'কৃতি শিক্ষার্থী',
+    show_features: true,
+    feature1_icon: '🎓',
+    feature1_title: 'মানসম্মত শিক্ষা',
+    feature1_description: '',
+    feature2_icon: '👨‍🏫',
+    feature2_title: 'অভিজ্ঞ শিক্ষক',
+    feature2_description: '',
+    feature3_icon: '🏆',
+    feature3_title: 'সফলতার রেকর্ড',
+    feature3_description: '',
+    feature4_icon: '🕌',
+    feature4_title: 'ইসলামিক পরিবেশ',
+    feature4_description: '',
     show_classes: true,
     show_teachers: true,
     show_gallery: true,
@@ -58,6 +80,7 @@ export default function LandingPageSettingsPage() {
   useEffect(() => {
     fetchSettings();
     fetchMadrasaInfo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchSettings = async () => {
@@ -96,6 +119,28 @@ export default function LandingPageSettingsPage() {
         instagram_url: settings.instagram_url || '',
         primary_color: settings.primary_color || '#3B82F6',
         secondary_color: settings.secondary_color || '#10B981',
+        show_stats: settings.show_stats !== false,
+        stat1_number: settings.stat1_number || '500+',
+        stat1_label: settings.stat1_label || 'শিক্ষার্থী',
+        stat2_number: settings.stat2_number || '50+',
+        stat2_label: settings.stat2_label || 'শিক্ষক',
+        stat3_number: settings.stat3_number || '10+',
+        stat3_label: settings.stat3_label || 'বছরের অভিজ্ঞতা',
+        stat4_number: settings.stat4_number || '100+',
+        stat4_label: settings.stat4_label || 'কৃতি শিক্ষার্থী',
+        show_features: settings.show_features !== false,
+        feature1_icon: settings.feature1_icon || '🎓',
+        feature1_title: settings.feature1_title || 'মানসম্মত শিক্ষা',
+        feature1_description: settings.feature1_description || '',
+        feature2_icon: settings.feature2_icon || '👨‍🏫',
+        feature2_title: settings.feature2_title || 'অভিজ্ঞ শিক্ষক',
+        feature2_description: settings.feature2_description || '',
+        feature3_icon: settings.feature3_icon || '🏆',
+        feature3_title: settings.feature3_title || 'সফলতার রেকর্ড',
+        feature3_description: settings.feature3_description || '',
+        feature4_icon: settings.feature4_icon || '🕌',
+        feature4_title: settings.feature4_title || 'ইসলামিক পরিবেশ',
+        feature4_description: settings.feature4_description || '',
         show_classes: settings.show_classes !== false,
         show_teachers: settings.show_teachers !== false,
         show_gallery: settings.show_gallery !== false,
@@ -167,9 +212,10 @@ export default function LandingPageSettingsPage() {
         headers: { Authorization: `Bearer ${token}` }
       });
       alert('✅ Domain সেটিংস আপডেট হয়েছে!');
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error updating domain:', error);
-      alert(error.response?.data?.error || 'Domain আপডেট করতে সমস্যা হয়েছে');
+      const err = error as { response?: { data?: { error?: string } } };
+      alert(err.response?.data?.error || 'Domain আপডেট করতে সমস্যা হয়েছে');
     }
   };
 
@@ -630,6 +676,28 @@ export default function LandingPageSettingsPage() {
               placeholder="https://youtube.com/your-channel"
             />
           </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Twitter URL</label>
+            <input
+              type="url"
+              name="twitter_url"
+              value={formData.twitter_url}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="https://twitter.com/your-handle"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Instagram URL</label>
+            <input
+              type="url"
+              name="instagram_url"
+              value={formData.instagram_url}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="https://instagram.com/your-profile"
+            />
+          </div>
         </div>
       </div>
 
@@ -679,9 +747,293 @@ export default function LandingPageSettingsPage() {
         </div>
       </div>
 
+      {/* Statistics Section */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-bold text-gray-900">পরিসংখ্যান (Statistics)</h2>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              name="show_stats"
+              checked={formData.show_stats}
+              onChange={handleInputChange}
+              className="w-5 h-5 text-indigo-600 rounded"
+            />
+            <span className="text-sm font-medium">দেখান</span>
+          </label>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Stat 1 Number</label>
+            <input
+              type="text"
+              name="stat1_number"
+              value={formData.stat1_number}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="500+"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Stat 1 Label</label>
+            <input
+              type="text"
+              name="stat1_label"
+              value={formData.stat1_label}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="শিক্ষার্থী"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Stat 2 Number</label>
+            <input
+              type="text"
+              name="stat2_number"
+              value={formData.stat2_number}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="50+"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Stat 2 Label</label>
+            <input
+              type="text"
+              name="stat2_label"
+              value={formData.stat2_label}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="শিক্ষক"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Stat 3 Number</label>
+            <input
+              type="text"
+              name="stat3_number"
+              value={formData.stat3_number}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="10+"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Stat 3 Label</label>
+            <input
+              type="text"
+              name="stat3_label"
+              value={formData.stat3_label}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="বছরের অভিজ্ঞতা"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Stat 4 Number</label>
+            <input
+              type="text"
+              name="stat4_number"
+              value={formData.stat4_number}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="100+"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Stat 4 Label</label>
+            <input
+              type="text"
+              name="stat4_label"
+              value={formData.stat4_label}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="কৃতি শিক্ষার্থী"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Features/Why Choose Us Section */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-bold text-gray-900">বৈশিষ্ট্য / Why Choose Us</h2>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              name="show_features"
+              checked={formData.show_features}
+              onChange={handleInputChange}
+              className="w-5 h-5 text-indigo-600 rounded"
+            />
+            <span className="text-sm font-medium">দেখান</span>
+          </label>
+        </div>
+        
+        {/* Feature 1 */}
+        <div className="mb-6 p-4 border-2 border-gray-200 rounded-lg">
+          <h3 className="font-bold text-gray-900 mb-3">Feature 1</h3>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Icon (Emoji)</label>
+              <input
+                type="text"
+                name="feature1_icon"
+                value={formData.feature1_icon}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="🎓"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-bold text-gray-700 mb-2">Title</label>
+              <input
+                type="text"
+                name="feature1_title"
+                value={formData.feature1_title}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="মানসম্মত শিক্ষা"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <label className="block text-sm font-bold text-gray-700 mb-2">Description</label>
+              <textarea
+                name="feature1_description"
+                value={formData.feature1_description}
+                onChange={handleInputChange}
+                rows={2}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+                placeholder="আমরা উচ্চমানের ইসলামিক শিক্ষা প্রদান করি..."
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Feature 2 */}
+        <div className="mb-6 p-4 border-2 border-gray-200 rounded-lg">
+          <h3 className="font-bold text-gray-900 mb-3">Feature 2</h3>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Icon (Emoji)</label>
+              <input
+                type="text"
+                name="feature2_icon"
+                value={formData.feature2_icon}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="👨‍🏫"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-bold text-gray-700 mb-2">Title</label>
+              <input
+                type="text"
+                name="feature2_title"
+                value={formData.feature2_title}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="অভিজ্ঞ শিক্ষক"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <label className="block text-sm font-bold text-gray-700 mb-2">Description</label>
+              <textarea
+                name="feature2_description"
+                value={formData.feature2_description}
+                onChange={handleInputChange}
+                rows={2}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+                placeholder="আমাদের রয়েছে যোগ্য এবং অভিজ্ঞ শিক্ষকমণ্ডলী..."
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Feature 3 */}
+        <div className="mb-6 p-4 border-2 border-gray-200 rounded-lg">
+          <h3 className="font-bold text-gray-900 mb-3">Feature 3</h3>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Icon (Emoji)</label>
+              <input
+                type="text"
+                name="feature3_icon"
+                value={formData.feature3_icon}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="🏆"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-bold text-gray-700 mb-2">Title</label>
+              <input
+                type="text"
+                name="feature3_title"
+                value={formData.feature3_title}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="সফলতার রেকর্ড"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <label className="block text-sm font-bold text-gray-700 mb-2">Description</label>
+              <textarea
+                name="feature3_description"
+                value={formData.feature3_description}
+                onChange={handleInputChange}
+                rows={2}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+                placeholder="প্রতি বছর আমাদের ছাত্ররা উল্লেখযোগ্য সাফল্য অর্জন করে..."
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Feature 4 */}
+        <div className="mb-6 p-4 border-2 border-gray-200 rounded-lg">
+          <h3 className="font-bold text-gray-900 mb-3">Feature 4</h3>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Icon (Emoji)</label>
+              <input
+                type="text"
+                name="feature4_icon"
+                value={formData.feature4_icon}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="🕌"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-bold text-gray-700 mb-2">Title</label>
+              <input
+                type="text"
+                name="feature4_title"
+                value={formData.feature4_title}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="ইসলামিক পরিবেশ"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <label className="block text-sm font-bold text-gray-700 mb-2">Description</label>
+              <textarea
+                name="feature4_description"
+                value={formData.feature4_description}
+                onChange={handleInputChange}
+                rows={2}
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+                placeholder="পরিপূর্ণ ইসলামিক পরিবেশে শিক্ষা প্রদান..."
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Features Toggle */}
       <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">Features দেখান/লুকান</h2>
+        <h2 className="text-xl font-bold text-gray-900 mb-4">Sections দেখান/লুকান</h2>
         <div className="grid md:grid-cols-3 gap-4">
           {[
             { name: 'show_classes', label: 'ক্লাসসমূহ' },

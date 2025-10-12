@@ -41,21 +41,160 @@ interface LandingPageData {
     instagram_url?: string;
     primary_color: string;
     secondary_color: string;
+    show_stats?: boolean;
+    stat1_number?: string;
+    stat1_label?: string;
+    stat2_number?: string;
+    stat2_label?: string;
+    stat3_number?: string;
+    stat3_label?: string;
+    stat4_number?: string;
+    stat4_label?: string;
+    show_features?: boolean;
+    feature1_icon?: string;
+    feature1_title?: string;
+    feature1_description?: string;
+    feature2_icon?: string;
+    feature2_title?: string;
+    feature2_description?: string;
+    feature3_icon?: string;
+    feature3_title?: string;
+    feature3_description?: string;
+    feature4_icon?: string;
+    feature4_title?: string;
+    feature4_description?: string;
     show_classes: boolean;
     show_teachers: boolean;
     show_gallery: boolean;
     show_announcements: boolean;
     show_contact: boolean;
   };
-  classes?: any[];
-  users?: any[]; // teachers
-  landing_page_gallery?: any[];
-  landing_page_announcements?: any[];
+  classes?: { id: number; name: string; description?: string }[];
+  users?: { id: number; name: string; email: string; phone?: string; profile_picture?: string }[];
+  landing_page_gallery?: { id: number; image_url: string; title?: string; description?: string }[];
+  landing_page_announcements?: { id: number; title: string; content: string; published_date: string }[];
 }
 
 interface TemplateProps {
   data: LandingPageData;
 }
+
+// Reusable Stats Component
+const StatsSection: React.FC<{ data: LandingPageData; gradientClass: string }> = ({ data, gradientClass }) => {
+  if (!data.settings.show_stats) return null;
+  return (
+    <section className={`py-16 px-4 ${gradientClass} text-white`}>
+      <div className="max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-4 gap-8 text-center">
+          <div>
+            <div className="text-5xl font-bold mb-2">{data.settings.stat1_number}</div>
+            <div className="text-lg opacity-90">{data.settings.stat1_label}</div>
+          </div>
+          <div>
+            <div className="text-5xl font-bold mb-2">{data.settings.stat2_number}</div>
+            <div className="text-lg opacity-90">{data.settings.stat2_label}</div>
+          </div>
+          <div>
+            <div className="text-5xl font-bold mb-2">{data.settings.stat3_number}</div>
+            <div className="text-lg opacity-90">{data.settings.stat3_label}</div>
+          </div>
+          <div>
+            <div className="text-5xl font-bold mb-2">{data.settings.stat4_number}</div>
+            <div className="text-lg opacity-90">{data.settings.stat4_label}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Reusable Features Component
+const FeaturesSection: React.FC<{ data: LandingPageData; bgClass?: string; borderColor?: string }> = ({ data, bgClass = '', borderColor = 'border-blue-600' }) => {
+  if (!data.settings.show_features) return null;
+  return (
+    <section className={`py-16 px-4 ${bgClass}`}>
+      <div className="max-w-6xl mx-auto">
+        <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">কেন আমাদের বেছে নিবেন?</h2>
+        <div className="grid md:grid-cols-4 gap-6">
+          {data.settings.feature1_title && (
+            <div className={`text-center p-6 bg-white rounded-xl shadow-lg border-t-4 ${borderColor} hover:shadow-xl transition-shadow`}>
+              <div className="text-5xl mb-4">{data.settings.feature1_icon}</div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">{data.settings.feature1_title}</h3>
+              {data.settings.feature1_description && <p className="text-gray-600 text-sm">{data.settings.feature1_description}</p>}
+            </div>
+          )}
+          {data.settings.feature2_title && (
+            <div className={`text-center p-6 bg-white rounded-xl shadow-lg border-t-4 ${borderColor} hover:shadow-xl transition-shadow`}>
+              <div className="text-5xl mb-4">{data.settings.feature2_icon}</div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">{data.settings.feature2_title}</h3>
+              {data.settings.feature2_description && <p className="text-gray-600 text-sm">{data.settings.feature2_description}</p>}
+            </div>
+          )}
+          {data.settings.feature3_title && (
+            <div className={`text-center p-6 bg-white rounded-xl shadow-lg border-t-4 ${borderColor} hover:shadow-xl transition-shadow`}>
+              <div className="text-5xl mb-4">{data.settings.feature3_icon}</div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">{data.settings.feature3_title}</h3>
+              {data.settings.feature3_description && <p className="text-gray-600 text-sm">{data.settings.feature3_description}</p>}
+            </div>
+          )}
+          {data.settings.feature4_title && (
+            <div className={`text-center p-6 bg-white rounded-xl shadow-lg border-t-4 ${borderColor} hover:shadow-xl transition-shadow`}>
+              <div className="text-5xl mb-4">{data.settings.feature4_icon}</div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">{data.settings.feature4_title}</h3>
+              {data.settings.feature4_description && <p className="text-gray-600 text-sm">{data.settings.feature4_description}</p>}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Reusable Messages Component
+const MessagesSection: React.FC<{ data: LandingPageData; borderColor?: string; bgClass?: string }> = ({ data, borderColor = 'border-blue-600', bgClass = '' }) => {
+  const messages = [];
+  if (data.settings.message1_text) messages.push({ index: 1, name: data.settings.message1_name, designation: data.settings.message1_designation, text: data.settings.message1_text, image: data.settings.message1_image });
+  if (data.settings.message2_text) messages.push({ index: 2, name: data.settings.message2_name, designation: data.settings.message2_designation, text: data.settings.message2_text, image: data.settings.message2_image });
+  if (data.settings.message3_text) messages.push({ index: 3, name: data.settings.message3_name, designation: data.settings.message3_designation, text: data.settings.message3_text, image: data.settings.message3_image });
+  
+  if (messages.length === 0) return null;
+  
+  const gridCols = messages.length === 1 ? 'md:grid-cols-1' : messages.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3';
+  
+  return (
+    <section className={`py-16 px-4 ${bgClass}`}>
+      <div className="max-w-6xl mx-auto">
+        <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">বাণী</h2>
+        <div className={`grid ${gridCols} gap-8`}>
+          {messages.map((msg) => (
+            <div key={msg.index} className={`bg-white rounded-xl shadow-lg p-8 border-t-4 ${borderColor}`}>
+              <div className="flex flex-col items-center mb-6">
+                {msg.image ? (
+                  <img 
+                    src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${msg.image}`}
+                    alt={msg.name || 'Message'}
+                    className="w-32 h-32 rounded-full object-cover mb-4 border-4 border-gray-200"
+                  />
+                ) : (
+                  <div className="w-32 h-32 rounded-full bg-gray-100 flex items-center justify-center mb-4 border-4 border-gray-200">
+                    <span className="text-5xl">👤</span>
+                  </div>
+                )}
+                <h3 className="text-xl font-bold text-gray-900">{msg.name}</h3>
+                <p className="text-sm text-gray-600">{msg.designation}</p>
+              </div>
+              <div className="text-gray-700 leading-relaxed">
+                <span className="text-4xl text-gray-400 leading-none">&quot;</span>
+                <p className="mt-2">{msg.text}</p>
+                <span className="text-4xl text-gray-400 leading-none float-right">&quot;</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
 
 // Reusable Footer Component
 const LandingFooter: React.FC<{ data: LandingPageData; bgColor?: string }> = ({ data, bgColor = 'bg-gray-900' }) => (
@@ -185,51 +324,9 @@ export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
       </div>
     </section>
 
-    {/* Messages */}
-    {(() => {
-      const messages = [];
-      if (data.settings.message1_text) messages.push({ ...data.settings, index: 1, name: data.settings.message1_name, designation: data.settings.message1_designation, text: data.settings.message1_text, image: data.settings.message1_image });
-      if (data.settings.message2_text) messages.push({ ...data.settings, index: 2, name: data.settings.message2_name, designation: data.settings.message2_designation, text: data.settings.message2_text, image: data.settings.message2_image });
-      if (data.settings.message3_text) messages.push({ ...data.settings, index: 3, name: data.settings.message3_name, designation: data.settings.message3_designation, text: data.settings.message3_text, image: data.settings.message3_image });
-      
-      if (messages.length === 0) return null;
-      
-      const gridCols = messages.length === 1 ? 'md:grid-cols-1' : messages.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3';
-      
-      return (
-        <section className="py-16 px-4 bg-blue-50">
-          <div className="max-w-6xl mx-auto">
-            <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">বাণী</h2>
-            <div className={`grid ${gridCols} gap-8`}>
-              {messages.map((msg: any) => (
-                <div key={msg.index} className="bg-white rounded-xl shadow-lg p-8">
-                  <div className="flex flex-col items-center mb-6">
-                    {msg.image ? (
-                      <img 
-                        src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${msg.image}`}
-                        alt={msg.name || 'Message'}
-                        className="w-32 h-32 rounded-full object-cover mb-4 border-4 border-blue-200"
-                      />
-                    ) : (
-                      <div className="w-32 h-32 rounded-full bg-blue-100 flex items-center justify-center mb-4 border-4 border-blue-200">
-                        <span className="text-5xl">👤</span>
-                      </div>
-                    )}
-                    <h3 className="text-xl font-bold text-gray-900">{msg.name}</h3>
-                    <p className="text-sm text-gray-600">{msg.designation}</p>
-                  </div>
-                  <div className="text-gray-700 leading-relaxed">
-                    <span className="text-4xl text-blue-500 leading-none">"</span>
-                    <p className="mt-2">{msg.text}</p>
-                    <span className="text-4xl text-blue-500 leading-none float-right">"</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      );
-    })()}
+    <StatsSection data={data} gradientClass="bg-gradient-to-r from-blue-600 to-indigo-600" />
+    <FeaturesSection data={data} borderColor="border-blue-600" />
+    <MessagesSection data={data} borderColor="border-blue-600" bgClass="bg-blue-50" />
 
     {/* Classes Section */}
     {data.settings.show_classes && data.classes && data.classes.length > 0 && (
@@ -378,64 +475,9 @@ export const LandingTemplate2: React.FC<TemplateProps> = ({ data }) => (
       </div>
     </section>
 
-    {/* Founder & President Messages */}
-    {(data.settings.founder_message || data.settings.president_message) && (
-      <section className="py-16 px-4">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">বাণী</h2>
-          <div className="grid md:grid-cols-2 gap-8">
-            {data.settings.founder_message && (
-              <div className="bg-white rounded-xl shadow-lg p-8 border-t-4 border-green-600">
-                <div className="flex flex-col items-center mb-6">
-                  {data.settings.founder_image ? (
-                    <img 
-                      src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${data.settings.founder_image}`}
-                      alt={data.settings.founder_name || 'Founder'}
-                      className="w-32 h-32 rounded-full object-cover mb-4 border-4 border-green-200"
-                    />
-                  ) : (
-                    <div className="w-32 h-32 rounded-full bg-green-100 flex items-center justify-center mb-4 border-4 border-green-200">
-                      <span className="text-5xl">👤</span>
-                    </div>
-                  )}
-                  <h3 className="text-xl font-bold text-gray-900">{data.settings.founder_name || 'প্রতিষ্ঠাতা'}</h3>
-                  <p className="text-sm text-gray-600">{data.settings.founder_designation || 'প্রতিষ্ঠাতা'}</p>
-                </div>
-                <div className="text-gray-700 leading-relaxed">
-                  <span className="text-4xl text-green-600 leading-none">"</span>
-                  <p className="mt-2">{data.settings.founder_message}</p>
-                  <span className="text-4xl text-green-600 leading-none float-right">"</span>
-                </div>
-              </div>
-            )}
-            {data.settings.president_message && (
-              <div className="bg-white rounded-xl shadow-lg p-8 border-t-4 border-green-600">
-                <div className="flex flex-col items-center mb-6">
-                  {data.settings.president_image ? (
-                    <img 
-                      src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${data.settings.president_image}`}
-                      alt={data.settings.president_name || 'President'}
-                      className="w-32 h-32 rounded-full object-cover mb-4 border-4 border-green-200"
-                    />
-                  ) : (
-                    <div className="w-32 h-32 rounded-full bg-green-100 flex items-center justify-center mb-4 border-4 border-green-200">
-                      <span className="text-5xl">👤</span>
-                    </div>
-                  )}
-                  <h3 className="text-xl font-bold text-gray-900">{data.settings.president_name || 'সভাপতি'}</h3>
-                  <p className="text-sm text-gray-600">{data.settings.president_designation || 'সভাপতি'}</p>
-                </div>
-                <div className="text-gray-700 leading-relaxed">
-                  <span className="text-4xl text-green-600 leading-none">"</span>
-                  <p className="mt-2">{data.settings.president_message}</p>
-                  <span className="text-4xl text-green-600 leading-none float-right">"</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-    )}
+    <StatsSection data={data} gradientClass="bg-gradient-to-r from-green-700 to-teal-600" />
+    <FeaturesSection data={data} borderColor="border-green-600" bgClass="bg-green-50" />
+    <MessagesSection data={data} borderColor="border-green-600" />
 
     {/* Classes */}
     {data.settings.show_classes && data.classes && data.classes.length > 0 && (
@@ -552,64 +594,9 @@ export const LandingTemplate3: React.FC<TemplateProps> = ({ data }) => (
       </div>
     </section>
 
-    {/* Founder & President Messages */}
-    {(data.settings.founder_message || data.settings.president_message) && (
-      <section className="py-16 px-4">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">বাণী</h2>
-          <div className="grid md:grid-cols-2 gap-8">
-            {data.settings.founder_message && (
-              <div className="bg-gradient-to-br from-orange-100 to-pink-100 rounded-xl shadow-lg p-8">
-                <div className="flex flex-col items-center mb-6">
-                  {data.settings.founder_image ? (
-                    <img 
-                      src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${data.settings.founder_image}`}
-                      alt={data.settings.founder_name || 'Founder'}
-                      className="w-32 h-32 rounded-full object-cover mb-4 border-4 border-orange-300"
-                    />
-                  ) : (
-                    <div className="w-32 h-32 rounded-full bg-orange-200 flex items-center justify-center mb-4 border-4 border-orange-300">
-                      <span className="text-5xl">👤</span>
-                    </div>
-                  )}
-                  <h3 className="text-xl font-bold text-gray-900">{data.settings.founder_name || 'প্রতিষ্ঠাতা'}</h3>
-                  <p className="text-sm text-gray-600">{data.settings.founder_designation || 'প্রতিষ্ঠাতা'}</p>
-                </div>
-                <div className="text-gray-700 leading-relaxed">
-                  <span className="text-4xl text-orange-500 leading-none">"</span>
-                  <p className="mt-2">{data.settings.founder_message}</p>
-                  <span className="text-4xl text-orange-500 leading-none float-right">"</span>
-                </div>
-              </div>
-            )}
-            {data.settings.president_message && (
-              <div className="bg-gradient-to-br from-orange-100 to-pink-100 rounded-xl shadow-lg p-8">
-                <div className="flex flex-col items-center mb-6">
-                  {data.settings.president_image ? (
-                    <img 
-                      src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${data.settings.president_image}`}
-                      alt={data.settings.president_name || 'President'}
-                      className="w-32 h-32 rounded-full object-cover mb-4 border-4 border-pink-300"
-                    />
-                  ) : (
-                    <div className="w-32 h-32 rounded-full bg-pink-200 flex items-center justify-center mb-4 border-4 border-pink-300">
-                      <span className="text-5xl">👤</span>
-                    </div>
-                  )}
-                  <h3 className="text-xl font-bold text-gray-900">{data.settings.president_name || 'সভাপতি'}</h3>
-                  <p className="text-sm text-gray-600">{data.settings.president_designation || 'সভাপতি'}</p>
-                </div>
-                <div className="text-gray-700 leading-relaxed">
-                  <span className="text-4xl text-pink-500 leading-none">"</span>
-                  <p className="mt-2">{data.settings.president_message}</p>
-                  <span className="text-4xl text-pink-500 leading-none float-right">"</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-    )}
+    <StatsSection data={data} gradientClass="bg-gradient-to-br from-orange-500 to-pink-600" />
+    <FeaturesSection data={data} borderColor="border-orange-500" bgClass="bg-orange-50" />
+    <MessagesSection data={data} borderColor="border-orange-500" />
 
     {data.settings.show_classes && data.classes && (
       <section id="classes" className="py-16 px-4">
@@ -711,64 +698,9 @@ export const LandingTemplate4: React.FC<TemplateProps> = ({ data }) => (
       </div>
     </section>
 
-    {/* Founder & President Messages */}
-    {(data.settings.founder_message || data.settings.president_message) && (
-      <section className="py-16 px-4 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-center text-gray-900 mb-12">বাণী</h2>
-          <div className="grid md:grid-cols-2 gap-8">
-            {data.settings.founder_message && (
-              <div className="bg-white rounded-lg shadow-md p-8 border-2 border-gray-200">
-                <div className="flex flex-col items-center mb-6">
-                  {data.settings.founder_image ? (
-                    <img 
-                      src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${data.settings.founder_image}`}
-                      alt={data.settings.founder_name || 'Founder'}
-                      className="w-32 h-32 rounded-full object-cover mb-4 border-4 border-blue-200"
-                    />
-                  ) : (
-                    <div className="w-32 h-32 rounded-full bg-gray-100 flex items-center justify-center mb-4 border-4 border-gray-200">
-                      <span className="text-5xl">👤</span>
-                    </div>
-                  )}
-                  <h3 className="text-xl font-bold text-gray-900">{data.settings.founder_name || 'প্রতিষ্ঠাতা'}</h3>
-                  <p className="text-sm text-gray-600">{data.settings.founder_designation || 'প্রতিষ্ঠাতা'}</p>
-                </div>
-                <div className="text-gray-700 leading-relaxed">
-                  <span className="text-4xl text-blue-500 leading-none">"</span>
-                  <p className="mt-2">{data.settings.founder_message}</p>
-                  <span className="text-4xl text-blue-500 leading-none float-right">"</span>
-                </div>
-              </div>
-            )}
-            {data.settings.president_message && (
-              <div className="bg-white rounded-lg shadow-md p-8 border-2 border-gray-200">
-                <div className="flex flex-col items-center mb-6">
-                  {data.settings.president_image ? (
-                    <img 
-                      src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${data.settings.president_image}`}
-                      alt={data.settings.president_name || 'President'}
-                      className="w-32 h-32 rounded-full object-cover mb-4 border-4 border-blue-200"
-                    />
-                  ) : (
-                    <div className="w-32 h-32 rounded-full bg-gray-100 flex items-center justify-center mb-4 border-4 border-gray-200">
-                      <span className="text-5xl">👤</span>
-                    </div>
-                  )}
-                  <h3 className="text-xl font-bold text-gray-900">{data.settings.president_name || 'সভাপতি'}</h3>
-                  <p className="text-sm text-gray-600">{data.settings.president_designation || 'সভাপতি'}</p>
-                </div>
-                <div className="text-gray-700 leading-relaxed">
-                  <span className="text-4xl text-blue-500 leading-none">"</span>
-                  <p className="mt-2">{data.settings.president_message}</p>
-                  <span className="text-4xl text-blue-500 leading-none float-right">"</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-    )}
+    <StatsSection data={data} gradientClass="bg-gray-900" />
+    <FeaturesSection data={data} borderColor="border-gray-900" bgClass="bg-gray-50" />
+    <MessagesSection data={data} borderColor="border-gray-900" bgClass="bg-gray-50" />
 
     {/* Classes */}
     {data.settings.show_classes && data.classes && (
@@ -887,64 +819,9 @@ export const LandingTemplate5: React.FC<TemplateProps> = ({ data }) => (
       </div>
     </section>
 
-    {/* Founder & President Messages */}
-    {(data.settings.founder_message || data.settings.president_message) && (
-      <section className="py-16 px-4 bg-purple-50">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-center text-purple-900 mb-12">বাণী</h2>
-          <div className="grid md:grid-cols-2 gap-8">
-            {data.settings.founder_message && (
-              <div className="bg-white rounded-2xl shadow-lg p-8 border-t-4 border-purple-600">
-                <div className="flex flex-col items-center mb-6">
-                  {data.settings.founder_image ? (
-                    <img 
-                      src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${data.settings.founder_image}`}
-                      alt={data.settings.founder_name || 'Founder'}
-                      className="w-32 h-32 rounded-full object-cover mb-4 border-4 border-purple-200"
-                    />
-                  ) : (
-                    <div className="w-32 h-32 rounded-full bg-purple-100 flex items-center justify-center mb-4 border-4 border-purple-200">
-                      <span className="text-5xl">👤</span>
-                    </div>
-                  )}
-                  <h3 className="text-xl font-bold text-gray-900">{data.settings.founder_name || 'প্রতিষ্ঠাতা'}</h3>
-                  <p className="text-sm text-gray-600">{data.settings.founder_designation || 'প্রতিষ্ঠাতা'}</p>
-                </div>
-                <div className="text-gray-700 leading-relaxed">
-                  <span className="text-4xl text-purple-600 leading-none">"</span>
-                  <p className="mt-2">{data.settings.founder_message}</p>
-                  <span className="text-4xl text-purple-600 leading-none float-right">"</span>
-                </div>
-              </div>
-            )}
-            {data.settings.president_message && (
-              <div className="bg-white rounded-2xl shadow-lg p-8 border-t-4 border-pink-600">
-                <div className="flex flex-col items-center mb-6">
-                  {data.settings.president_image ? (
-                    <img 
-                      src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:8000'}${data.settings.president_image}`}
-                      alt={data.settings.president_name || 'President'}
-                      className="w-32 h-32 rounded-full object-cover mb-4 border-4 border-pink-200"
-                    />
-                  ) : (
-                    <div className="w-32 h-32 rounded-full bg-pink-100 flex items-center justify-center mb-4 border-4 border-pink-200">
-                      <span className="text-5xl">👤</span>
-                    </div>
-                  )}
-                  <h3 className="text-xl font-bold text-gray-900">{data.settings.president_name || 'সভাপতি'}</h3>
-                  <p className="text-sm text-gray-600">{data.settings.president_designation || 'সভাপতি'}</p>
-                </div>
-                <div className="text-gray-700 leading-relaxed">
-                  <span className="text-4xl text-pink-600 leading-none">"</span>
-                  <p className="mt-2">{data.settings.president_message}</p>
-                  <span className="text-4xl text-pink-600 leading-none float-right">"</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-    )}
+    <StatsSection data={data} gradientClass="bg-gradient-to-r from-purple-600 to-pink-600" />
+    <FeaturesSection data={data} borderColor="border-purple-600" bgClass="bg-purple-50" />
+    <MessagesSection data={data} borderColor="border-purple-600" bgClass="bg-purple-50" />
 
     {data.settings.show_classes && data.classes && (
       <section id="classes" className="py-16 px-4 bg-purple-50">

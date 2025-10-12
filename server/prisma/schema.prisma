@@ -529,6 +529,32 @@ model LandingPageSetting {
   primary_color         String   @default("#3B82F6")
   secondary_color       String   @default("#10B981")
   
+  // Statistics Section
+  show_stats            Boolean  @default(true)
+  stat1_number          String?  @default("500+")
+  stat1_label           String?  @default("শিক্ষার্থী")
+  stat2_number          String?  @default("50+")
+  stat2_label           String?  @default("শিক্ষক")
+  stat3_number          String?  @default("10+")
+  stat3_label           String?  @default("বছরের অভিজ্ঞতা")
+  stat4_number          String?  @default("100+")
+  stat4_label           String?  @default("কৃতি শিক্ষার্থী")
+  
+  // Features/Why Choose Us Section
+  show_features         Boolean  @default(true)
+  feature1_icon         String?  @default("🎓")
+  feature1_title        String?  @default("মানসম্মত শিক্ষা")
+  feature1_description  String?  @db.Text
+  feature2_icon         String?  @default("👨‍🏫")
+  feature2_title        String?  @default("অভিজ্ঞ শিক্ষক")
+  feature2_description  String?  @db.Text
+  feature3_icon         String?  @default("🏆")
+  feature3_title        String?  @default("সফলতার রেকর্ড")
+  feature3_description  String?  @db.Text
+  feature4_icon         String?  @default("🕌")
+  feature4_title        String?  @default("ইসলামিক পরিবেশ")
+  feature4_description  String?  @db.Text
+  
   // Features Toggle
   show_classes          Boolean  @default(true)
   show_teachers         Boolean  @default(true)
