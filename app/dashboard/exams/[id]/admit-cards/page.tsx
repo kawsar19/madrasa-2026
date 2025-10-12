@@ -103,10 +103,14 @@ export default function AdmitCardsPage() {
             <style>
               ${styles}
               
+              * {
+                font-family: 'Kalpurush', Arial, Helvetica, sans-serif !important;
+              }
+              
               body {
                 margin: 0;
                 padding: 20px;
-                font-family: system-ui, -apple-system, sans-serif;
+                font-family: 'Kalpurush', Arial, Helvetica, sans-serif !important;
               }
               
               .admit-card {

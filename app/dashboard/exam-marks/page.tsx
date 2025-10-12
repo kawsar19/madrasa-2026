@@ -330,10 +330,14 @@ export default function ExamMarksPage() {
       });
 
       const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
       
-      const imgWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
+      // Use landscape if many subjects (more than 3)
+      const orientation = filteredSubjects.length > 3 ? 'l' : 'p';
+      const pdf = new jsPDF(orientation, 'mm', 'a4');
+      
+      const pageWidth = orientation === 'l' ? 297 : 210; // A4 landscape = 297mm wide
+      const pageHeight = orientation === 'l' ? 210 : 297;
+      const imgWidth = pageWidth;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
       let heightLeft = imgHeight;
       let position = 0;
@@ -376,11 +380,19 @@ export default function ExamMarksPage() {
       {/* Print Styles */}
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
+          @page { size: landscape; margin: 10mm; }
           body * { visibility: hidden; }
           #pdf-section, #pdf-section * { visibility: visible; }
-          #pdf-section { position: absolute; left: 0; top: 0; width: 100%; }
+          #pdf-section { 
+            position: absolute; 
+            left: 0; 
+            top: 0; 
+            width: 100%; 
+          }
           .no-print { display: none !important; }
           .print-only { display: block !important; }
+          table { font-size: 10px !important; }
+          th, td { padding: 4px !important; }
         }
       `}} />
 
@@ -480,34 +492,34 @@ export default function ExamMarksPage() {
               {/* Marks Table */}
               <div className="bg-white rounded-lg shadow-md overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200" style={{ fontSize: '14px' }}>
+                  <table className="min-w-full divide-y divide-gray-200" style={{ fontSize: filteredSubjects.length > 5 ? '11px' : '14px' }}>
                     <thead className="bg-gray-50">
                       <tr>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-900 uppercase border">
+                        <th className={`${filteredSubjects.length > 5 ? 'px-2 py-1' : 'px-3 py-2'} text-left text-xs font-medium text-gray-900 uppercase border`}>
                           ক্রমিক
                         </th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 uppercase border">
-                          শিক্ষার্থীর নাম
+                        <th className={`${filteredSubjects.length > 5 ? 'px-2 py-1' : 'px-4 py-2'} text-left text-xs font-medium text-gray-900 uppercase border`}>
+                          নাম
                         </th>
                         {filteredSubjects.map(subject => (
                           <th
                             key={subject.id}
-                            className="px-3 py-2 text-center text-xs font-medium text-gray-900 uppercase border"
+                            className={`${filteredSubjects.length > 5 ? 'px-1 py-1' : 'px-3 py-2'} text-center text-xs font-medium text-gray-900 uppercase border`}
                           >
-                            {subject.name}
+                            {filteredSubjects.length > 5 ? subject.name.substring(0, 10) : subject.name}
                           </th>
                         ))}
-                        <th className="px-3 py-2 text-center text-xs font-medium text-gray-900 uppercase border">
+                        <th className={`${filteredSubjects.length > 5 ? 'px-1 py-1' : 'px-3 py-2'} text-center text-xs font-medium text-gray-900 uppercase border`}>
                           মোট
                         </th>
-                        <th className="px-3 py-2 text-center text-xs font-medium text-gray-900 uppercase border">
+                        <th className={`${filteredSubjects.length > 5 ? 'px-1 py-1' : 'px-3 py-2'} text-center text-xs font-medium text-gray-900 uppercase border`}>
                           গড়
                         </th>
-                        <th className="px-3 py-2 text-center text-xs font-medium text-gray-900 uppercase border">
+                        <th className={`${filteredSubjects.length > 5 ? 'px-1 py-1' : 'px-3 py-2'} text-center text-xs font-medium text-gray-900 uppercase border`}>
                           গ্রেড
                         </th>
-                        <th className="px-3 py-2 text-center text-xs font-medium text-gray-900 uppercase border">
-                          মেধা স্থান
+                        <th className={`${filteredSubjects.length > 5 ? 'px-1 py-1' : 'px-3 py-2'} text-center text-xs font-medium text-gray-900 uppercase border`}>
+                          মেধা
                         </th>
                       </tr>
                     </thead>

@@ -15,6 +15,7 @@ export type Permission =
   | 'view_attendance'
   | 'manage_exams'
   | 'view_exams'
+  | 'manage_grade_settings'
   | 'manage_sms_balance'
   | 'view_sms_balance'
   | 'view_sms_history'
@@ -35,6 +36,7 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'manage_subscriptions',
     'manage_sms_balance',
     'view_sms_balance',
+    'manage_grade_settings',
   ],
   madrasa_principal: [
     'view_dashboard',
@@ -49,6 +51,7 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'view_attendance',
     'manage_exams',
     'view_exams',
+    'manage_grade_settings',
     'view_sms_balance',
     'view_sms_history',
     'manage_income_expense',
@@ -155,6 +158,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     href: '/dashboard/exam-marks',
     icon: 'ClipboardDocumentCheckIcon',
     permission: 'manage_exams',
+  },
+  {
+    name: 'গ্রেড সেটিংস',
+    href: '/dashboard/grade-settings',
+    icon: 'AcademicCapIcon',
+    permission: 'manage_grade_settings',
   },
   {
     name: 'সাবস্ক্রিপশন',

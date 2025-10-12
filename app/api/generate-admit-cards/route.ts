@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import puppeteer from 'puppeteer';
+import fs from 'fs';
+import path from 'path';
 
 export async function POST(request: NextRequest) {
   let browser;
@@ -15,6 +17,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Read and encode Kalpurush font
+    const fontPath = path.join(process.cwd(), 'public', 'fonts', 'Kalpurush.ttf');
+    const fontBuffer = fs.readFileSync(fontPath);
+    const fontBase64 = fontBuffer.toString('base64');
+
     // Launch browser
     browser = await puppeteer.launch({
       headless: true,
@@ -28,8 +35,40 @@ export async function POST(request: NextRequest) {
 
     const page = await browser.newPage();
     
+    // Embed Kalpurush font in PDF
+    const htmlWithFont = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="UTF-8">
+          <style>
+            @font-face {
+              font-family: 'Kalpurush';
+              src: url(data:font/truetype;charset=utf-8;base64,${fontBase64}) format('truetype');
+              font-weight: normal;
+              font-style: normal;
+            }
+            * {
+              font-family: 'Kalpurush', Arial, Helvetica, sans-serif !important;
+            }
+            body {
+              font-family: 'Kalpurush', Arial, Helvetica, sans-serif !important;
+            }
+            @media print {
+              * {
+                font-family: 'Kalpurush', Arial, Helvetica, sans-serif !important;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          ${html}
+        </body>
+      </html>
+    `;
+    
     // Set content
-    await page.setContent(html, {
+    await page.setContent(htmlWithFont, {
       waitUntil: 'networkidle0',
     });
 
