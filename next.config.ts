@@ -4,8 +4,7 @@ import withPWA from 'next-pwa';
 const nextConfig: NextConfig = {
   /* config options here */
   devIndicators: {
-    buildActivity: false, // Hides the build activity indicator (turbo logo)
-    buildActivityPosition: 'bottom-right',
+    position: 'bottom-right',
   },
   
   // Skip TypeScript and ESLint errors during build
