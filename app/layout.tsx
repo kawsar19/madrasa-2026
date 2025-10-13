@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import PWAInstallPrompt from '@/components/PWAInstallPrompt';
-import PWAStatus from '@/components/PWAStatus';
+// import PWAStatus from '@/components/PWAStatus';
 
 export const metadata: Metadata = {
   title: 'Madrasa Management System',
@@ -48,7 +48,7 @@ export default function RootLayout({
         <AuthProvider>
           {children}
           <PWAInstallPrompt />
-          <PWAStatus />
+          {/* <PWAStatus /> */}
         </AuthProvider>
       </body>
     </html>
