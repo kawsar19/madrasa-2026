@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { getAccessibleNavigation, getRoleDisplayName } from '@/lib/permissions';
+import { madrasaAPI } from '@/lib/api';
+import { useEffect, useState } from 'react';
 import {
   HomeIcon,
   AcademicCapIcon,
@@ -33,12 +35,32 @@ interface SidebarProps {
 export default function Sidebar({ isMobileMenuOpen = false, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const [madrasaName, setMadrasaName] = useState<string>('মাদরাসা সিস্টেম');
+
+  // Fetch madrasa name when user is available
+  useEffect(() => {
+    const fetchMadrasaName = async () => {
+      if (user?.madrasa_id && user.role !== 'super_admin') {
+        try {
+          const response = await madrasaAPI.getById(user.madrasa_id);
+          if (response.data?.data?.name) {
+            setMadrasaName(response.data.data.name);
+          }
+        } catch (error) {
+          console.error('Error fetching madrasa name:', error);
+          // Keep default name if fetch fails
+        }
+      }
+    };
+
+    fetchMadrasaName();
+  }, [user?.madrasa_id, user?.role]);
 
   // Get navigation items based on user role
   const accessibleNavigation = getAccessibleNavigation(user);
 
   // Icon mapping
-  const iconMap: { [key: string]: any } = {
+  const iconMap: { [key: string]: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }> } = {
     HomeIcon,
     AcademicCapIcon,
     BookOpenIcon,
@@ -68,11 +90,11 @@ export default function Sidebar({ isMobileMenuOpen = false, onClose }: SidebarPr
     <div className="flex flex-col h-full w-64 bg-gradient-to-b from-indigo-800 to-indigo-900 text-white">
       {/* Logo & Close Button (Mobile) */}
       <div className="flex items-center justify-between h-16 px-4 bg-indigo-900/50">
-        <h1 className="text-xl font-bold">মাদরাসা সিস্টেম</h1>
+        <h1 className="text-xl font-bold truncate pr-2">{madrasaName}</h1>
         {/* Close button for mobile */}
         <button
           onClick={onClose}
-          className="lg:hidden text-white hover:text-indigo-200 transition-colors"
+          className="lg:hidden text-white hover:text-indigo-200 transition-colors flex-shrink-0"
           aria-label="Close menu"
         >
           <XMarkIcon className="h-6 w-6" />
@@ -118,7 +140,7 @@ export default function Sidebar({ isMobileMenuOpen = false, onClose }: SidebarPr
                 }
               `}
             >
-              <IconComponent className="mr-3 h-6 w-6 flex-shrink-0" aria-hidden="true" />
+              <IconComponent className="mr-3 h-6 w-6 flex-shrink-0" aria-hidden={true} />
               <span className="truncate">{item.name}</span>
             </Link>
           );
@@ -134,7 +156,7 @@ export default function Sidebar({ isMobileMenuOpen = false, onClose }: SidebarPr
           }}
           className="flex items-center w-full px-4 py-3 text-sm font-medium text-indigo-100 rounded-lg hover:bg-indigo-700/50 hover:text-white transition-colors"
         >
-          <ArrowRightOnRectangleIcon className="mr-3 h-6 w-6 flex-shrink-0" aria-hidden="true" />
+          <ArrowRightOnRectangleIcon className="mr-3 h-6 w-6 flex-shrink-0" aria-hidden={true} />
           <span className="truncate">লগ আউট</span>
         </button>
       </div>
@@ -153,7 +175,7 @@ export default function Sidebar({ isMobileMenuOpen = false, onClose }: SidebarPr
         <div 
           className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-40 transition-opacity"
           onClick={onClose}
-          aria-hidden="true"
+          aria-hidden={true}
         />
       )}
 

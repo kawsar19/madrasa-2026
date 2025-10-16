@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { classAPI, subjectAPI, studentAPI } from '@/lib/api';
+import { classAPI, subjectAPI, studentAPI, teacherAPI } from '@/lib/api';
 import { Class, Subject, Student } from '@/lib/types';
+import { useAuth } from '@/context/AuthContext';
+import { hasPermission } from '@/lib/permissions';
 import {
   ArrowLeftIcon,
   UserGroupIcon,
@@ -13,6 +15,8 @@ import {
   TrashIcon,
   AcademicCapIcon,
   UserPlusIcon,
+  UserIcon,
+  CheckIcon,
 } from '@heroicons/react/24/outline';
 
 interface ClassWithDetails extends Class {
@@ -37,6 +41,7 @@ interface ClassWithDetails extends Class {
 export default function ClassDetailsPage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
   const classId = parseInt(params.id as string);
 
   const [classData, setClassData] = useState<ClassWithDetails | null>(null);
@@ -48,6 +53,12 @@ export default function ClassDetailsPage() {
   const [availableStudents, setAvailableStudents] = useState<Student[]>([]);
   const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
   const [enrollingStudents, setEnrollingStudents] = useState(false);
+  
+  // Teacher assignment states
+  const [showTeacherAssignmentModal, setShowTeacherAssignmentModal] = useState(false);
+  const [availableTeachers, setAvailableTeachers] = useState<any[]>([]);
+  const [selectedTeacherId, setSelectedTeacherId] = useState<number | null>(null);
+  const [assigningTeacher, setAssigningTeacher] = useState(false);
 
   const [subjectFormData, setSubjectFormData] = useState({
     name: '',
@@ -209,6 +220,47 @@ export default function ClassDetailsPage() {
     }
   };
 
+  // Teacher assignment functions
+  const fetchAvailableTeachers = async () => {
+    try {
+      const response = await teacherAPI.getAll();
+      if (response.data.success) {
+        setAvailableTeachers(response.data.data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching teachers:', error);
+    }
+  };
+
+  const handleOpenTeacherAssignmentModal = () => {
+    fetchAvailableTeachers();
+    setShowTeacherAssignmentModal(true);
+  };
+
+  const handleAssignTeacher = async () => {
+    if (!selectedTeacherId) {
+      alert('অনুগ্রহ করে একজন শিক্ষক নির্বাচন করুন');
+      return;
+    }
+
+    setAssigningTeacher(true);
+    try {
+      await classAPI.assignTeacher(classId, selectedTeacherId);
+      alert('শিক্ষক সফলভাবে নিয়োগ দেওয়া হয়েছে!');
+      setShowTeacherAssignmentModal(false);
+      setSelectedTeacherId(null);
+      fetchClassDetails(); // Refresh class data
+    } catch (error) {
+      console.error('Error assigning teacher:', error);
+      alert('শিক্ষক নিয়োগ করতে সমস্যা হয়েছে');
+    } finally {
+      setAssigningTeacher(false);
+    }
+  };
+
+  // Check if user can assign teachers
+  const canAssignTeacher = hasPermission(user, 'manage_classes') || hasPermission(user, 'manage_teachers');
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -268,13 +320,28 @@ export default function ClassDetailsPage() {
               <p className="mt-1 text-gray-900">{classData.description}</p>
             </div>
           )}
-          {classData.teacher && (
-            <div>
+          <div>
+            <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-gray-500">শিক্ষক</p>
-              <p className="mt-1 text-gray-900">{classData.teacher.name}</p>
-              <p className="text-sm text-gray-600">{classData.teacher.email}</p>
+              {canAssignTeacher && (
+                <button
+                  onClick={handleOpenTeacherAssignmentModal}
+                  className="text-sm text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                >
+                  <UserIcon className="h-4 w-4" />
+                  {classData.teacher ? 'পরিবর্তন করুন' : 'নিয়োগ দিন'}
+                </button>
+              )}
             </div>
-          )}
+            {classData.teacher ? (
+              <div className="mt-1">
+                <p className="text-gray-900">{classData.teacher.name}</p>
+                <p className="text-sm text-gray-600">{classData.teacher.email}</p>
+              </div>
+            ) : (
+              <p className="mt-1 text-gray-500 text-sm">কোন শিক্ষক নিয়োগ দেওয়া হয়নি</p>
+            )}
+          </div>
           {classData.start_date && (
             <div>
               <p className="text-sm font-medium text-gray-500">শুরুর তারিখ</p>
@@ -703,6 +770,127 @@ export default function ClassDetailsPage() {
                     <>
                       <UserPlusIcon className="h-5 w-5" />
                       ভর্তি করুন ({selectedStudentIds.length})
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Teacher Assignment Modal */}
+      {showTeacherAssignmentModal && (
+        <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  ক্লাসে শিক্ষক নিয়োগ দিন
+                </h3>
+                <button
+                  onClick={() => {
+                    setShowTeacherAssignmentModal(false);
+                    setSelectedTeacherId(null);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <span className="sr-only">Close</span>
+                  <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              <p className="mt-2 text-sm text-gray-600">
+                এই ক্লাসের জন্য একজন শিক্ষক নির্বাচন করুন
+              </p>
+            </div>
+
+            <div className="p-6 overflow-y-auto max-h-[calc(90vh-200px)]">
+              {availableTeachers.length > 0 ? (
+                <div className="space-y-3">
+                  {availableTeachers.map((teacher) => (
+                    <div
+                      key={teacher.id}
+                      className={`border rounded-lg p-4 cursor-pointer transition-colors ${
+                        selectedTeacherId === teacher.id
+                          ? 'border-indigo-500 bg-indigo-50'
+                          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                      }`}
+                      onClick={() => setSelectedTeacherId(teacher.id)}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                            <span className="text-sm font-medium text-indigo-600">
+                              {teacher.name.charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-medium text-gray-900">{teacher.name}</h4>
+                            <p className="text-sm text-gray-600">{teacher.email}</p>
+                            {teacher.phone && (
+                              <p className="text-xs text-gray-500">ফোন: {teacher.phone}</p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center">
+                          {selectedTeacherId === teacher.id && (
+                            <CheckIcon className="h-5 w-5 text-indigo-600" />
+                          )}
+                          <input
+                            type="radio"
+                            name="teacher"
+                            value={teacher.id}
+                            checked={selectedTeacherId === teacher.id}
+                            onChange={() => setSelectedTeacherId(teacher.id)}
+                            className="ml-2 h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <UserIcon className="mx-auto h-12 w-12 text-gray-400" />
+                  <h3 className="mt-2 text-sm font-medium text-gray-900">কোন শিক্ষক নেই</h3>
+                  <p className="mt-1 text-sm text-gray-500">
+                    এই মাদরাসায় এখনও কোন সক্রিয় শিক্ষক নেই।
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="p-6 border-t border-gray-200 bg-gray-50">
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => {
+                    setShowTeacherAssignmentModal(false);
+                    setSelectedTeacherId(null);
+                  }}
+                  disabled={assigningTeacher}
+                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+                >
+                  বাতিল করুন
+                </button>
+                <button
+                  onClick={handleAssignTeacher}
+                  disabled={assigningTeacher || !selectedTeacherId}
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {assigningTeacher ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      নিয়োগ হচ্ছে...
+                    </>
+                  ) : (
+                    <>
+                      <CheckIcon className="h-5 w-5" />
+                      শিক্ষক নিয়োগ দিন
                     </>
                   )}
                 </button>
