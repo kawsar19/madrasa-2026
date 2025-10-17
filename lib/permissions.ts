@@ -200,6 +200,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     permission: 'manage_sms_templates',
   },
   {
+    name: 'এসএমএস ক্যাটাগরি',
+    href: '/dashboard/sms-template-categories',
+    icon: 'TagIcon',
+    permission: 'manage_sms_templates',
+  },
+  {
     name: 'দাতা তালিকা',
     href: '/dashboard/donors',
     icon: 'BanknotesIcon',

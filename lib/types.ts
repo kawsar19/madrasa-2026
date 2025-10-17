@@ -180,6 +180,30 @@ export interface SMSTemplateResponse {
   pagination: SMSTemplatePagination;
 }
 
+export interface SMSTemplateCategory {
+  id: number;
+  name: string;
+  description?: string;
+  madrasa_id: number;
+  created_by: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  creator?: {
+    id: number;
+    name: string;
+    email: string;
+  };
+  madrasa?: {
+    id: number;
+    name: string;
+  };
+  templates?: SMSTemplate[];
+  _count?: {
+    templates: number;
+  };
+}
+
 export interface Donor {
   id: number;
   name: string;

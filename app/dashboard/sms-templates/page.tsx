@@ -10,6 +10,8 @@ import {
   DocumentDuplicateIcon,
   MagnifyingGlassIcon,
   FunnelIcon,
+  TagIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline';
 
 interface SMSTemplateFormData {
@@ -29,6 +31,8 @@ export default function SMSTemplatesPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<SMSTemplate | null>(null);
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [newCategory, setNewCategory] = useState('');
   const [formData, setFormData] = useState<SMSTemplateFormData>({
     name: '',
     content: '',
@@ -53,8 +57,11 @@ export default function SMSTemplatesPage() {
       
       setTemplates(data.data);
       setTotalPages(data.pagination.pages);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to load SMS templates');
+    } catch (err: unknown) {
+      const errorMessage = err && typeof err === 'object' && 'response' in err
+        ? (err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load SMS templates'
+        : 'Failed to load SMS templates';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -72,7 +79,7 @@ export default function SMSTemplatesPage() {
 
   useEffect(() => {
     loadTemplates();
-  }, [currentPage, searchTerm, selectedCategory]);
+  }, [currentPage, searchTerm, selectedCategory]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     loadCategories();
@@ -103,8 +110,11 @@ export default function SMSTemplatesPage() {
       setEditingTemplate(null);
       setFormData({ name: '', content: '', category: '' });
       loadTemplates();
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to save SMS template');
+    } catch (err: unknown) {
+      const errorMessage = err && typeof err === 'object' && 'response' in err
+        ? (err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to save SMS template'
+        : 'Failed to save SMS template';
+      setError(errorMessage);
     }
   };
 
@@ -117,8 +127,11 @@ export default function SMSTemplatesPage() {
     try {
       await smsTemplateAPI.delete(id);
       loadTemplates();
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to delete SMS template');
+    } catch (err: unknown) {
+      const errorMessage = err && typeof err === 'object' && 'response' in err
+        ? (err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to delete SMS template'
+        : 'Failed to delete SMS template';
+      setError(errorMessage);
     }
   };
 
@@ -127,8 +140,11 @@ export default function SMSTemplatesPage() {
     try {
       await smsTemplateAPI.duplicate(template.id, `${template.name} (Copy)`);
       loadTemplates();
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to duplicate SMS template');
+    } catch (err: unknown) {
+      const errorMessage = err && typeof err === 'object' && 'response' in err
+        ? (err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to duplicate SMS template'
+        : 'Failed to duplicate SMS template';
+      setError(errorMessage);
     }
   };
 
@@ -148,6 +164,55 @@ export default function SMSTemplatesPage() {
     setEditingTemplate(null);
     setFormData({ name: '', content: '', category: '' });
     setShowModal(true);
+  };
+
+  // Handle add category
+  const handleAddCategory = async () => {
+    if (!newCategory.trim()) {
+      setError('Category name is required');
+      return;
+    }
+
+    if (categories.includes(newCategory.trim())) {
+      setError('Category already exists');
+      return;
+    }
+
+    try {
+      // Add category to the list
+      setCategories(prev => [...prev, newCategory.trim()]);
+      setNewCategory('');
+      setShowCategoryModal(false);
+      setError(null);
+    } catch (err: unknown) {
+      console.error('Failed to add category:', err);
+      setError('Failed to add category');
+    }
+  };
+
+  // Handle delete category
+  const handleDeleteCategory = (categoryToDelete: string) => {
+    if (!confirm(`Are you sure you want to delete the category "${categoryToDelete}"? This will affect all templates in this category.`)) {
+      return;
+    }
+
+    // Remove category from the list
+    setCategories(prev => prev.filter(cat => cat !== categoryToDelete));
+    
+    // If the deleted category was selected, reset selection
+    if (selectedCategory === categoryToDelete) {
+      setSelectedCategory('');
+    }
+  };
+
+  // Get unique categories from existing templates
+  const getUniqueCategoriesFromTemplates = () => {
+    const templateCategories = templates
+      .map(template => template.category)
+      .filter(category => category && category.trim() !== '')
+      .filter((category, index, arr) => arr.indexOf(category) === index);
+    
+    return [...new Set([...categories, ...templateCategories])].sort();
   };
 
   return (
@@ -193,8 +258,8 @@ export default function SMSTemplatesPage() {
               onChange={(e) => setSelectedCategory(e.target.value)}
               className="pl-10 pr-8 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             >
-              <option value="">All Categories</option>
-              {categories.map((category) => (
+              <option value="">সব ক্যাটাগরি</option>
+              {getUniqueCategoriesFromTemplates().map((category) => (
                 <option key={category} value={category}>
                   {category}
                 </option>
@@ -203,11 +268,19 @@ export default function SMSTemplatesPage() {
           </div>
           
           <button
+            onClick={() => setShowCategoryModal(true)}
+            className="flex items-center px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:ring-2 focus:ring-green-500"
+            title="Add Category"
+          >
+            <TagIcon className="h-5 w-5" />
+          </button>
+          
+          <button
             onClick={handleNew}
             className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500"
           >
             <PlusIcon className="h-5 w-5 mr-2" />
-            New Template
+            নতুন টেমপ্লেট
           </button>
         </div>
       </div>
@@ -236,19 +309,19 @@ export default function SMSTemplatesPage() {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Name
+                    নাম
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Content
+                    বিষয়বস্তু
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Category
+                    ক্যাটাগরি
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Created By
+                    তৈরি করেছেন
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
+                    কার্যক্রম
                   </th>
                 </tr>
               </thead>
@@ -269,9 +342,20 @@ export default function SMSTemplatesPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
-                        {template.category || 'Uncategorized'}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
+                          {template.category || 'ক্যাটাগরি নেই'}
+                        </span>
+                        {template.category && (
+                          <button
+                            onClick={() => handleDeleteCategory(template.category!)}
+                            className="text-red-500 hover:text-red-700"
+                            title="Delete Category"
+                          >
+                            <XMarkIcon className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {template.creator?.name || 'Unknown'}
@@ -382,14 +466,36 @@ export default function SMSTemplatesPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
-                    Category
+                    ক্যাটাগরি
                   </label>
+                  <div className="mt-1 flex gap-2">
+                    <select
+                      value={formData.category}
+                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                      className="flex-1 border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    >
+                      <option value="">ক্যাটাগরি নির্বাচন করুন</option>
+                      {getUniqueCategoriesFromTemplates().map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setShowCategoryModal(true)}
+                      className="px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+                      title="Add New Category"
+                    >
+                      <TagIcon className="h-5 w-5" />
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                    placeholder="e.g., Attendance, Exam, General"
+                    className="mt-2 block w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    placeholder="অথবা নতুন ক্যাটাগরি লিখুন..."
                   />
                 </div>
 
@@ -427,6 +533,69 @@ export default function SMSTemplatesPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Category Management Modal */}
+      {showCategoryModal && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div className="mt-3">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">
+                নতুন ক্যাটাগরি যোগ করুন
+              </h3>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    ক্যাটাগরি নাম
+                  </label>
+                  <input
+                    type="text"
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    placeholder="যেমন: দান, উপস্থিতি, পরীক্ষা"
+                    onKeyPress={(e) => e.key === 'Enter' && handleAddCategory()}
+                  />
+                </div>
+
+                <div className="p-3 bg-blue-50 rounded-lg">
+                  <p className="text-sm text-blue-800 font-medium mb-2">💡 প্রস্তাবিত ক্যাটাগরি:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {['দান', 'donation', 'উপস্থিতি', 'attendance', 'পরীক্ষা', 'exam', 'সাধারণ', 'general'].map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        onClick={() => setNewCategory(suggestion)}
+                        className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded hover:bg-blue-200"
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCategoryModal(false);
+                    setNewCategory('');
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  বাতিল
+                </button>
+                <button
+                  onClick={handleAddCategory}
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700"
+                >
+                  যোগ করুন
+                </button>
+              </div>
             </div>
           </div>
         </div>

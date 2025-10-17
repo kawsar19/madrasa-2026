@@ -13,9 +13,9 @@ export default function LoginPage() {
 
   // Demo accounts for different roles
   const demoAccounts = [
-    { role: 'Super Admin', email: 'superadmin@madrasa.com', password: 'admin123' },
-    { role: 'Madrasa Principal', email: 'principal@defaultmadrasa.com', password: 'admin123' },
-    { role: 'Teacher', email: 'teacher@defaultmadrasa.com', password: 'admin123' }
+    { role: 'Super Admin', email: 'admin@madrasa.com', password: 'password' },
+    { role: 'Madrasa Principal', email: 'principal@alameen.edu.bd', password: 'password' },
+    { role: 'Teacher', email: 'teacher@alameen.edu.bd', password: 'password' }
   ];
 
   const handleAccountSelect = (account: typeof demoAccounts[0]) => {

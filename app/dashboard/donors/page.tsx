@@ -16,7 +16,6 @@ import {
   BanknotesIcon,
   ClockIcon,
   EnvelopeIcon,
-  CheckIcon,
 } from '@heroicons/react/24/outline';
 
 export default function DonorsPage() {
@@ -257,9 +256,11 @@ export default function DonorsPage() {
         setSelectedTemplate(null);
         setSelectedDonors([]);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error sending SMS:', error);
-      const errorMessage = error.response?.data?.message || 'SMS পাঠাতে সমস্যা হয়েছে';
+      const errorMessage = error && typeof error === 'object' && 'response' in error
+        ? (error as { response?: { data?: { message?: string } } }).response?.data?.message || 'SMS পাঠাতে সমস্যা হয়েছে'
+        : 'SMS পাঠাতে সমস্যা হয়েছে';
       alert(errorMessage);
     } finally {
       setSendingSMS(false);
@@ -295,7 +296,13 @@ export default function DonorsPage() {
     if (!selectedDonorForHistory) return;
 
     try {
-      const donationData: any = {
+      const donationData: {
+        amount: number;
+        donation_date?: string;
+        payment_method?: string;
+        receipt_number?: string;
+        notes?: string;
+      } = {
         amount: parseFloat(donationFormData.amount),
       };
 
@@ -328,9 +335,11 @@ export default function DonorsPage() {
         notes: '',
       });
       setShowAddDonationModal(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error adding donation:', error);
-      const errorMessage = error.response?.data?.message || 'দান যোগ করতে সমস্যা হয়েছে';
+      const errorMessage = error && typeof error === 'object' && 'response' in error
+        ? (error as { response?: { data?: { message?: string } } }).response?.data?.message || 'দান যোগ করতে সমস্যা হয়েছে'
+        : 'দান যোগ করতে সমস্যা হয়েছে';
       alert(errorMessage);
     }
   };
@@ -358,7 +367,16 @@ export default function DonorsPage() {
     e.preventDefault();
     
     try {
-      const donorData: any = {
+      const donorData: {
+        name: string;
+        madrasa_id?: number;
+        phone?: string;
+        email?: string;
+        address?: string;
+        donation_amount?: number;
+        donation_date?: string;
+        notes?: string;
+      } = {
         name: formData.name,
         madrasa_id: user?.madrasa_id,
       };
@@ -391,9 +409,11 @@ export default function DonorsPage() {
       
       fetchData();
       handleCloseModal();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error saving donor:', error);
-      const errorMessage = error.response?.data?.message || 'দাতা সংরক্ষণ করতে সমস্যা হয়েছে';
+      const errorMessage = error && typeof error === 'object' && 'response' in error
+        ? (error as { response?: { data?: { message?: string } } }).response?.data?.message || 'দাতা সংরক্ষণ করতে সমস্যা হয়েছে'
+        : 'দাতা সংরক্ষণ করতে সমস্যা হয়েছে';
       alert(errorMessage);
     }
   };
@@ -1174,25 +1194,80 @@ export default function DonorsPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   টেমপ্লেট নির্বাচন করুন (ঐচ্ছিক)
                 </label>
-                <select
-                  value={selectedTemplate || ''}
-                  onChange={(e) => e.target.value && handleTemplateSelect(parseInt(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="">-- টেমপ্লেট নির্বাচন করুন --</option>
-                  {smsTemplates
-                    .filter(template => template.category === 'donation' || !template.category)
-                    .map((template) => (
-                      <option key={template.id} value={template.id}>
-                        {template.name}
-                      </option>
-                    ))}
-                </select>
-                {selectedTemplate && (
-                  <p className="mt-2 text-xs text-green-600">
-                    ✅ টেমপ্লেট লোড হয়েছে - variables automatically replace হবে
-                  </p>
-                )}
+                {(() => {
+                  const donationTemplates = smsTemplates.filter(template => {
+                    const category = template.category?.toLowerCase() || '';
+                    const name = template.name?.toLowerCase() || '';
+                    const content = template.content?.toLowerCase() || '';
+                    
+                    // Debug: Log all templates
+                    console.log('Template:', { 
+                      id: template.id,
+                      name: template.name, 
+                      category: template.category, 
+                      content: template.content 
+                    });
+                    
+                    // Improved filtering logic
+                    return (
+                      // Category matches
+                      category === 'donation' || 
+                      category === 'donor' ||
+                      category === 'দান' ||
+                      category === 'দাতা' ||
+                      category === 'general' ||
+                      category === 'সাধারণ' ||
+                      !template.category ||
+                      
+                      // Name contains keywords
+                      name.includes('donation') ||
+                      name.includes('donor') ||
+                      name.includes('দান') ||
+                      name.includes('দাতা') ||
+                      
+                      // Content contains keywords
+                      content.includes('donation') ||
+                      content.includes('donor') ||
+                      content.includes('দান') ||
+                      content.includes('দাতা') ||
+                      content.includes('donate') ||
+                      content.includes('contribute')
+                    );
+                  });
+
+                  if (donationTemplates.length === 0) {
+                    return (
+                      <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                        <p className="text-sm text-yellow-800">
+                          📝 কোন donation related SMS টেমপ্লেট পাওয়া যায়নি।
+                          আপনি সরাসরি বার্তা লিখতে পারেন বা SMS টেমপ্লেট পেজ থেকে নতুন টেমপ্লেট তৈরি করতে পারেন।
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <>
+                      <select
+                        value={selectedTemplate || ''}
+                        onChange={(e) => e.target.value && handleTemplateSelect(parseInt(e.target.value))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      >
+                        <option value="">-- টেমপ্লেট নির্বাচন করুন --</option>
+                        {donationTemplates.map((template) => (
+                          <option key={template.id} value={template.id}>
+                            {template.name} {template.category ? `(${template.category})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      {selectedTemplate && (
+                        <p className="mt-2 text-xs text-green-600">
+                          ✅ টেমপ্লেট লোড হয়েছে - variables automatically replace হবে
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
 
               {/* Message Input */}

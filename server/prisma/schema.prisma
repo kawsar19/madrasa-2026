@@ -47,6 +47,7 @@ model Madrasa {
   classes               Class[]
   subjects              Subject[]
   sms_templates         SmsTemplate[]
+  sms_template_categories SmsTemplateCategory[]
   donors                Donor[]
   landing_page_settings LandingPageSetting?
   landing_page_gallery  LandingPageGallery[]
@@ -96,6 +97,7 @@ model User {
   taught_subjects Subject[] @relation("SubjectTeacher")
   enrollments   Enrollment[]
   created_sms_templates SmsTemplate[] @relation("SmsTemplateCreator")
+  created_sms_template_categories SmsTemplateCategory[]
   attendance    Attendance[] @relation("StudentAttendance")
   exam_results  ExamResult[] @relation("StudentExamResults")
   teacher_leaves TeacherLeave[] @relation("TeacherLeaves")
@@ -163,11 +165,32 @@ model Subject {
   @@map("subjects")
 }
 
+model SmsTemplateCategory {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  madrasa_id  Int
+  created_by  Int
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  // Relations
+  madrasa     Madrasa      @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+  creator     User         @relation(fields: [created_by], references: [id], onDelete: Cascade)
+  templates   SmsTemplate[]
+
+  @@map("sms_template_categories")
+  @@unique([name, madrasa_id]) // Unique category name per madrasa
+  @@index([madrasa_id])
+}
+
 model SmsTemplate {
   id          Int      @id @default(autoincrement())
   name        String
   content     String
-  category    String?  // e.g., "attendance", "exam", "general", "emergency"
+  category    String?  // e.g., "attendance", "exam", "general", "emergency" - kept for backward compatibility
+  category_id Int?     // Reference to SmsTemplateCategory
   madrasa_id  Int
   created_by  Int      // User ID who created the template
   is_active   Boolean  @default(true)
@@ -175,10 +198,13 @@ model SmsTemplate {
   updated_at  DateTime @updatedAt
 
   // Relations
-  madrasa     Madrasa @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
-  creator     User    @relation("SmsTemplateCreator", fields: [created_by], references: [id], onDelete: Cascade)
+  madrasa         Madrasa            @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+  creator         User               @relation("SmsTemplateCreator", fields: [created_by], references: [id], onDelete: Cascade)
+  templateCategory SmsTemplateCategory? @relation(fields: [category_id], references: [id], onDelete: SetNull)
 
   @@map("sms_templates")
+  @@index([madrasa_id])
+  @@index([category_id])
 }
 
 model Donor {

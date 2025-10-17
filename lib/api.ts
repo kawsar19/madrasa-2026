@@ -238,6 +238,18 @@ export const smsTemplateAPI = {
     api.post(`/sms-templates/${id}/duplicate`, { name }),
 };
 
+export const smsTemplateCategoryAPI = {
+  getAll: () => api.get('/sms-template-categories'),
+  getById: (id: number) => api.get(`/sms-template-categories/${id}`),
+  create: (data: { name: string; description?: string }) => 
+    api.post('/sms-template-categories', data),
+  update: (id: number, data: { name: string; description?: string }) => 
+    api.put(`/sms-template-categories/${id}`, data),
+  delete: (id: number) => api.delete(`/sms-template-categories/${id}`),
+  activate: (id: number) => api.put(`/sms-template-categories/${id}/activate`),
+  deactivate: (id: number) => api.put(`/sms-template-categories/${id}/deactivate`),
+};
+
 export const donorAPI = {
   getAll: (params?: { 
     madrasaId?: number; 
