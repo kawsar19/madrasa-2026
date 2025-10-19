@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
 import { classAPI } from '@/lib/api';
 import { Class } from '@/lib/types';
+import { hasPermission } from '@/lib/permissions';
 import {
   PlusIcon,
   PencilIcon,
@@ -13,11 +15,15 @@ import {
 
 export default function ClassesPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [classes, setClasses] = useState<Class[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingClass, setEditingClass] = useState<Class | null>(null);
+
+  // Check if user can edit/delete classes
+  const canEditDeleteClasses = hasPermission(user, 'edit_delete_classes');
 
   const currentYear = new Date().getFullYear();
   
@@ -135,15 +141,22 @@ export default function ClassesPage() {
       <div className="sm:flex sm:items-center sm:justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">ক্লাস ম্যানেজমেন্ট</h1>
-          <p className="mt-2 text-gray-600">সকল ক্লাস দেখুন এবং পরিচালনা করুন</p>
+          <p className="mt-2 text-gray-600">
+            {canEditDeleteClasses 
+              ? 'সকল ক্লাস দেখুন এবং পরিচালনা করুন' 
+              : 'সকল ক্লাস দেখুন (শুধুমাত্র দেখার অনুমতি)'
+            }
+          </p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="mt-4 sm:mt-0 inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-        >
-          <PlusIcon className="h-5 w-5 mr-2" />
-          নতুন ক্লাস
-        </button>
+        {canEditDeleteClasses && (
+          <button
+            onClick={() => setShowModal(true)}
+            className="mt-4 sm:mt-0 inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+          >
+            <PlusIcon className="h-5 w-5 mr-2" />
+            নতুন ক্লাস
+          </button>
+        )}
       </div>
 
       {/* Search */}
@@ -246,28 +259,30 @@ export default function ClassesPage() {
                 )}
               </div>
 
-              <div className="mt-6 flex gap-2">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openEditModal(cls);
-                  }}
-                  className="flex-1 inline-flex justify-center items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
-                >
-                  <PencilIcon className="h-4 w-4 mr-1" />
-                  সম্পাদনা
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(cls.id);
-                  }}
-                  className="flex-1 inline-flex justify-center items-center px-3 py-2 border border-red-300 shadow-sm text-sm font-medium rounded-md text-red-700 bg-white hover:bg-red-50"
-                >
-                  <TrashIcon className="h-4 w-4 mr-1" />
-                  মুছুন
-                </button>
-              </div>
+              {canEditDeleteClasses && (
+                <div className="mt-6 flex gap-2">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openEditModal(cls);
+                    }}
+                    className="flex-1 inline-flex justify-center items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+                  >
+                    <PencilIcon className="h-4 w-4 mr-1" />
+                    সম্পাদনা
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDelete(cls.id);
+                    }}
+                    className="flex-1 inline-flex justify-center items-center px-3 py-2 border border-red-300 shadow-sm text-sm font-medium rounded-md text-red-700 bg-white hover:bg-red-50"
+                  >
+                    <TrashIcon className="h-4 w-4 mr-1" />
+                    মুছুন
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -280,7 +295,7 @@ export default function ClassesPage() {
       )}
 
       {/* Modal */}
-      {showModal && (
+      {showModal && canEditDeleteClasses && (
         <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">

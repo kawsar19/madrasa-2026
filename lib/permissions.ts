@@ -30,7 +30,9 @@ export type Permission =
   | 'approve_teacher_leaves'
   | 'print_student_id_cards'
   | 'manage_landing_page'
-  | 'view_own_attendance';
+  | 'view_own_attendance'
+  | 'edit_delete_classes'
+  | 'edit_delete_subjects';
 
 export interface RolePermissions {
   [key: string]: Permission[];
@@ -44,6 +46,8 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'manage_subscriptions',
     'manage_sms_balance',
     'view_sms_balance',
+    'edit_delete_classes',
+    'edit_delete_subjects',
   ],
   madrasa_principal: [
     'view_dashboard',
@@ -71,6 +75,8 @@ export const ROLE_PERMISSIONS: RolePermissions = {
     'manage_landing_page',
     'manage_employees',
     'view_employees',
+    'edit_delete_classes',
+    'edit_delete_subjects',
   ],
   teacher: [
     'view_dashboard',
