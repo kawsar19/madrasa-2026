@@ -52,6 +52,7 @@ model Madrasa {
   landing_page_settings LandingPageSetting?
   landing_page_gallery  LandingPageGallery[]
   landing_page_announcements LandingPageAnnouncement[]
+  student_remarks StudentRemark[]
 
   @@map("madrasas")
 }
@@ -102,6 +103,8 @@ model User {
   exam_results  ExamResult[] @relation("StudentExamResults")
   teacher_leaves TeacherLeave[] @relation("TeacherLeaves")
   reviewed_leaves TeacherLeave[] @relation("ReviewedLeaves")
+  student_remarks StudentRemark[] @relation("StudentRemarks")
+  teacher_remarks StudentRemark[] @relation("TeacherRemarks")
 
   @@map("users")
 }
@@ -645,4 +648,31 @@ model LandingPageAnnouncement {
   @@map("landing_page_announcements")
   @@index([madrasa_id])
   @@index([published_date])
+}
+
+// Student Remarks System
+model StudentRemark {
+  id              Int      @id @default(autoincrement())
+  student_id      Int
+  teacher_id      Int      // Teacher who added the remark
+  remark_type     String   @default("general") // "general", "behavior", "academic", "discipline", "achievement"
+  title           String   // Short title for the remark
+  content         String   @db.Text // Detailed remark content
+  is_positive     Boolean  @default(true) // Whether it's a positive or negative remark
+  is_private      Boolean  @default(false) // Whether only the teacher who wrote it can see it
+  madrasa_id      Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  // Relations
+  student         User     @relation("StudentRemarks", fields: [student_id], references: [id], onDelete: Cascade)
+  teacher         User     @relation("TeacherRemarks", fields: [teacher_id], references: [id], onDelete: Cascade)
+  madrasa         Madrasa  @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+
+  @@map("student_remarks")
+  @@index([student_id])
+  @@index([teacher_id])
+  @@index([madrasa_id])
+  @@index([created_at])
+  @@index([remark_type])
 }

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { studentAPI, attendanceAPI } from '@/lib/api';
+import { studentAPI, attendanceAPI, studentRemarksAPI } from '@/lib/api';
 import { Student, StudentEnrollment } from '@/lib/types';
 import {
   ArrowLeftIcon,
@@ -17,6 +17,10 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   ClockIcon,
+  ChatBubbleLeftRightIcon,
+  PlusIcon,
+  TrashIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline';
 
 interface AttendanceRecord {
@@ -25,6 +29,24 @@ interface AttendanceRecord {
   status: string;
   notes?: string;
   class_name?: string;
+}
+
+interface StudentRemark {
+  id: number;
+  student_id: number;
+  teacher_id: number;
+  remark_type: string;
+  title: string;
+  content: string;
+  is_positive: boolean;
+  is_private: boolean;
+  created_at: string;
+  updated_at: string;
+  teacher: {
+    id: number;
+    name: string;
+    email: string;
+  };
 }
 
 export default function StudentDetailsPage() {
@@ -39,6 +61,19 @@ export default function StudentDetailsPage() {
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  
+  // Remarks state
+  const [remarks, setRemarks] = useState<StudentRemark[]>([]);
+  const [remarksLoading, setRemarksLoading] = useState(false);
+  const [isRemarkModalOpen, setIsRemarkModalOpen] = useState(false);
+  const [editingRemark, setEditingRemark] = useState<StudentRemark | null>(null);
+  const [remarkForm, setRemarkForm] = useState({
+    title: '',
+    content: '',
+    remark_type: 'general',
+    is_positive: true,
+    is_private: false,
+  });
 
   // Fetch student details
   useEffect(() => {
@@ -65,12 +100,23 @@ export default function StudentDetailsPage() {
   // Fetch attendance records
   useEffect(() => {
     const fetchAttendance = async () => {
-      if (!student?.enrollments || student.enrollments.length === 0) return;
+      if (!student?.enrollments || student.enrollments.length === 0) {
+        setAttendanceRecords([]);
+        return;
+      }
 
       try {
         setAttendanceLoading(true);
         // For now, we'll fetch attendance for the first enrolled class
-        const firstClassId = student.enrollments[0].class_id;
+        const firstEnrollment = student.enrollments[0];
+        const firstClassId = firstEnrollment?.class_id || firstEnrollment?.class?.id;
+        
+        if (!firstClassId) {
+          console.log('No valid class ID found for student');
+          setAttendanceRecords([]);
+          return;
+        }
+
         const response = await attendanceAPI.view(firstClassId, selectedMonth, selectedYear);
         
         if (response.data.success && response.data.data) {
@@ -79,9 +125,12 @@ export default function StudentDetailsPage() {
             (record: AttendanceRecord) => record.id === studentId
           );
           setAttendanceRecords(studentAttendance);
+        } else {
+          setAttendanceRecords([]);
         }
       } catch (error) {
         console.error('Error fetching attendance:', error);
+        setAttendanceRecords([]);
       } finally {
         setAttendanceLoading(false);
       }
@@ -91,6 +140,27 @@ export default function StudentDetailsPage() {
       fetchAttendance();
     }
   }, [student, selectedMonth, selectedYear, studentId]);
+
+  // Fetch remarks
+  useEffect(() => {
+    const fetchRemarks = async () => {
+      if (!studentId) return;
+
+      try {
+        setRemarksLoading(true);
+        const response = await studentRemarksAPI.getByStudent(studentId);
+        if (response.data.success) {
+          setRemarks(response.data.data);
+        }
+      } catch (error) {
+        console.error('Error fetching remarks:', error);
+      } finally {
+        setRemarksLoading(false);
+      }
+    };
+
+    fetchRemarks();
+  }, [studentId]);
 
   const calculateAttendanceStats = () => {
     const total = attendanceRecords.length;
@@ -128,6 +198,93 @@ export default function StudentDetailsPage() {
       default:
         return <span className="text-gray-500">-</span>;
     }
+  };
+
+  // Remark handling functions
+  const handleAddRemark = () => {
+    setEditingRemark(null);
+    setRemarkForm({
+      title: '',
+      content: '',
+      remark_type: 'general',
+      is_positive: true,
+      is_private: false,
+    });
+    setIsRemarkModalOpen(true);
+  };
+
+  const handleEditRemark = (remark: StudentRemark) => {
+    setEditingRemark(remark);
+    setRemarkForm({
+      title: remark.title,
+      content: remark.content,
+      remark_type: remark.remark_type,
+      is_positive: remark.is_positive,
+      is_private: remark.is_private,
+    });
+    setIsRemarkModalOpen(true);
+  };
+
+  const handleSubmitRemark = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!remarkForm.title.trim() || !remarkForm.content.trim()) {
+      alert('শিরোনাম এবং বিষয়বস্তু প্রয়োজন');
+      return;
+    }
+
+    try {
+      if (editingRemark) {
+        await studentRemarksAPI.update(editingRemark.id, remarkForm);
+        alert('মন্তব্য সফলভাবে আপডেট করা হয়েছে');
+      } else {
+        await studentRemarksAPI.create({
+          ...remarkForm,
+          student_id: studentId,
+        });
+        alert('মন্তব্য সফলভাবে যোগ করা হয়েছে');
+      }
+
+      setIsRemarkModalOpen(false);
+      // Refresh remarks
+      const response = await studentRemarksAPI.getByStudent(studentId);
+      if (response.data.success) {
+        setRemarks(response.data.data);
+      }
+    } catch (error) {
+      console.error('Error saving remark:', error);
+      const err = error as { response?: { data?: { message?: string } } };
+      alert(err.response?.data?.message || 'মন্তব্য সংরক্ষণ করতে সমস্যা হয়েছে');
+    }
+  };
+
+  const handleDeleteRemark = async (id: number) => {
+    if (!confirm('আপনি কি এই মন্তব্য মুছে ফেলতে চান?')) return;
+
+    try {
+      await studentRemarksAPI.delete(id);
+      alert('মন্তব্য সফলভাবে মুছে ফেলা হয়েছে');
+      // Refresh remarks
+      const response = await studentRemarksAPI.getByStudent(studentId);
+      if (response.data.success) {
+        setRemarks(response.data.data);
+      }
+    } catch (error) {
+      console.error('Error deleting remark:', error);
+      const err = error as { response?: { data?: { message?: string } } };
+      alert(err.response?.data?.message || 'মন্তব্য মুছে ফেলতে সমস্যা হয়েছে');
+    }
+  };
+
+  const getRemarkTypeLabel = (type: string) => {
+    const types: { [key: string]: string } = {
+      general: 'সাধারণ',
+      behavior: 'আচরণ',
+      academic: 'শিক্ষাগত',
+      discipline: 'শৃঙ্খলা',
+      achievement: 'সাফল্য',
+    };
+    return types[type] || type;
   };
 
   if (loading) {
@@ -469,6 +626,110 @@ export default function StudentDetailsPage() {
         )}
       </div>
 
+      {/* Teacher Remarks Section */}
+      <div className="bg-white rounded-lg shadow p-6">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+            <ChatBubbleLeftRightIcon className="h-6 w-6 mr-2 text-indigo-600" />
+            শিক্ষকদের মন্তব্য
+          </h3>
+          <button
+            onClick={handleAddRemark}
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors"
+          >
+            <PlusIcon className="h-5 w-5" />
+            নতুন মন্তব্য
+          </button>
+        </div>
+
+        {remarksLoading ? (
+          <div className="flex justify-center py-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+          </div>
+        ) : remarks.length > 0 ? (
+          <div className="space-y-4">
+            {remarks.map((remark) => (
+              <div
+                key={remark.id}
+                className={`border rounded-lg p-4 ${
+                  remark.is_positive 
+                    ? 'border-green-200 bg-green-50' 
+                    : 'border-red-200 bg-red-50'
+                }`}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <h4 className="font-semibold text-gray-900">{remark.title}</h4>
+                      <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                        remark.is_positive 
+                          ? 'bg-green-100 text-green-800' 
+                          : 'bg-red-100 text-red-800'
+                      }`}>
+                        {remark.is_positive ? 'ইতিবাচক' : 'নেতিবাচক'}
+                      </span>
+                      <span className="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                        {getRemarkTypeLabel(remark.remark_type)}
+                      </span>
+                      {remark.is_private && (
+                        <span className="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                          ব্যক্তিগত
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-gray-700 mb-3">{remark.content}</p>
+                    <div className="flex items-center justify-between text-sm text-gray-500">
+                      <div>
+                        <span className="font-medium">লেখক:</span> {remark.teacher.name}
+                      </div>
+                      <div>
+                        {new Date(remark.created_at).toLocaleDateString('bn-BD', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 ml-4">
+                    {user?.id === remark.teacher_id && (
+                      <>
+                        <button
+                          onClick={() => handleEditRemark(remark)}
+                          className="text-indigo-600 hover:text-indigo-900"
+                          title="সম্পাদনা"
+                        >
+                          <PencilIcon className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteRemark(remark.id)}
+                          className="text-red-600 hover:text-red-900"
+                          title="মুছে ফেলুন"
+                        >
+                          <TrashIcon className="h-4 w-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-8">
+            <ChatBubbleLeftRightIcon className="mx-auto h-12 w-12 text-gray-400" />
+            <p className="mt-2 text-sm text-gray-500">
+              এখনো কোন মন্তব্য নেই
+            </p>
+            <p className="text-xs text-gray-400 mt-1">
+              প্রথম মন্তব্য যোগ করতে উপরের বাটনটি ক্লিক করুন
+            </p>
+          </div>
+        )}
+      </div>
+
       {/* Madrasa Information */}
       {student.madrasa && (
         <div className="bg-white rounded-lg shadow p-6">
@@ -497,6 +758,123 @@ export default function StudentDetailsPage() {
           </div>
         </div>
       </div>
+
+      {/* Remark Modal */}
+      {isRemarkModalOpen && (
+        <div className="fixed inset-0 z-[999] overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+          {/* Background overlay */}
+          <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onClick={() => setIsRemarkModalOpen(false)}></div>
+
+          {/* Modal panel */}
+          <div className="flex min-h-screen items-center justify-center p-4">
+            <div className="relative bg-white rounded-lg shadow-xl max-w-2xl w-full">
+              <form onSubmit={handleSubmitRemark}>
+                <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-medium text-gray-900">
+                      {editingRemark ? 'মন্তব্য সম্পাদনা করুন' : 'নতুন মন্তব্য যোগ করুন'}
+                    </h3>
+                    <button type="button" onClick={() => setIsRemarkModalOpen(false)}>
+                      <XMarkIcon className="h-6 w-6 text-gray-400 hover:text-gray-500" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        শিরোনাম *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={remarkForm.title}
+                        onChange={(e) => setRemarkForm({ ...remarkForm, title: e.target.value })}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                        placeholder="মন্তব্যের শিরোনাম লিখুন"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        মন্তব্যের ধরন
+                      </label>
+                      <select
+                        value={remarkForm.remark_type}
+                        onChange={(e) => setRemarkForm({ ...remarkForm, remark_type: e.target.value })}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                      >
+                        <option value="general">সাধারণ</option>
+                        <option value="behavior">আচরণ</option>
+                        <option value="academic">শিক্ষাগত</option>
+                        <option value="discipline">শৃঙ্খলা</option>
+                        <option value="achievement">সাফল্য</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        বিষয়বস্তু *
+                      </label>
+                      <textarea
+                        rows={4}
+                        required
+                        value={remarkForm.content}
+                        onChange={(e) => setRemarkForm({ ...remarkForm, content: e.target.value })}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                        placeholder="বিস্তারিত মন্তব্য লিখুন"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="flex items-center">
+                        <input
+                          type="checkbox"
+                          id="is_positive"
+                          checked={remarkForm.is_positive}
+                          onChange={(e) => setRemarkForm({ ...remarkForm, is_positive: e.target.checked })}
+                          className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+                        />
+                        <label htmlFor="is_positive" className="ml-2 block text-sm text-gray-900">
+                          ইতিবাচক মন্তব্য
+                        </label>
+                      </div>
+
+                      <div className="flex items-center">
+                        <input
+                          type="checkbox"
+                          id="is_private"
+                          checked={remarkForm.is_private}
+                          onChange={(e) => setRemarkForm({ ...remarkForm, is_private: e.target.checked })}
+                          className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+                        />
+                        <label htmlFor="is_private" className="ml-2 block text-sm text-gray-900">
+                          ব্যক্তিগত মন্তব্য (শুধু আপনি দেখতে পারবেন)
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
+                  <button
+                    type="submit"
+                    className="w-full sm:w-auto inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none sm:text-sm"
+                  >
+                    {editingRemark ? 'আপডেট করুন' : 'যোগ করুন'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsRemarkModalOpen(false)}
+                    className="mt-3 sm:mt-0 w-full sm:w-auto inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:text-sm"
+                  >
+                    বাতিল
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

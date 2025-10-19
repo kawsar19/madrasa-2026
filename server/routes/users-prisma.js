@@ -55,11 +55,34 @@ router.get('/:id', async (req, res) => {
         is_active: true,
         created_at: true,
         updated_at: true,
+        // Student specific fields
+        father_name: true,
+        mother_name: true,
+        village: true,
+        union: true,
+        upozilla: true,
+        district: true,
+        gender: true,
+        birth_certificate_number: true,
         madrasa: {
           select: {
             id: true,
             name: true,
             address: true
+          }
+        },
+        enrollments: {
+          where: {
+            is_active: true
+          },
+          include: {
+            class: {
+              select: {
+                id: true,
+                name: true,
+                description: true
+              }
+            }
           }
         }
       }

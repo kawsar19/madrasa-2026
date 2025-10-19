@@ -28,6 +28,7 @@ const incomeExpenseRoutes = require('./routes/income-expense');
 const teacherAttendanceRoutes = require('./routes/teacher-attendance');
 const teacherLeavesRoutes = require('./routes/teacher-leaves');
 const landingPageRoutes = require('./routes/landing-page');
+const studentRemarksRoutes = require('./routes/student-remarks');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -123,6 +124,7 @@ app.use('/api/income-expense', incomeExpenseRoutes);
 app.use('/api/teacher-attendance', teacherAttendanceRoutes);
 app.use('/api/teacher-leaves', teacherLeavesRoutes);
 app.use('/api/landing-page', landingPageRoutes);
+app.use('/api/student-remarks', studentRemarksRoutes);
 
 // 404 handler
 app.use('*', (req, res) => {

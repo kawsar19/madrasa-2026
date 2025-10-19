@@ -385,3 +385,24 @@ export const teacherLeavesAPI = {
   }) => api.patch(`/teacher-leaves/${id}/review`, data),
   getStats: () => api.get('/teacher-leaves/stats/summary'),
 };
+
+export const studentRemarksAPI = {
+  getByStudent: (studentId: number) => api.get(`/student-remarks/student/${studentId}`),
+  getStats: (studentId: number) => api.get(`/student-remarks/student/${studentId}/stats`),
+  create: (data: {
+    student_id: number;
+    remark_type?: string;
+    title: string;
+    content: string;
+    is_positive?: boolean;
+    is_private?: boolean;
+  }) => api.post('/student-remarks', data),
+  update: (id: number, data: {
+    title?: string;
+    content?: string;
+    is_positive?: boolean;
+    is_private?: boolean;
+    remark_type?: string;
+  }) => api.put(`/student-remarks/${id}`, data),
+  delete: (id: number) => api.delete(`/student-remarks/${id}`),
+};
