@@ -13,9 +13,17 @@ export default function LoginPage() {
 
   // Demo accounts for different roles
   const demoAccounts = [
-    { role: 'Super Admin', email: 'admin@madrasa.com', password: 'password' },
-    { role: 'Madrasa Principal', email: 'principal@alameen.edu.bd', password: 'password' },
-    { role: 'Teacher', email: 'teacher@alameen.edu.bd', password: 'password' }
+    { role: 'Super Admin', email: 'admin@hattazari.com', password: 'password' },
+    { role: 'Madrasa Principal', email: 'principal@hattazari.com', password: 'password' },
+    { role: 'Teacher 1', email: 'teacher@hattazari.com', password: 'password' },
+    { role: 'Teacher 2', email: 'teacher1@hattazari.com', password: 'password' },
+    { role: 'Teacher 3', email: 'teacher2@hattazari.com', password: 'password' },
+    { role: 'Student 1', email: 'student1@hattazari.com', password: 'password' },
+    { role: 'Student 2', email: 'student2@hattazari.com', password: 'password' },
+    { role: 'Student 3', email: 'student3@hattazari.com', password: 'password' },
+    { role: 'Employee 1', email: 'employee1@hattazari.com', password: 'password' },
+    { role: 'Employee 2', email: 'employee2@hattazari.com', password: 'password' },
+    { role: 'Employee 3', email: 'employee3@hattazari.com', password: 'password' }
   ];
 
   const handleAccountSelect = (account: typeof demoAccounts[0]) => {

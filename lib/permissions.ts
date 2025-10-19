@@ -29,7 +29,8 @@ export type Permission =
   | 'view_teacher_leaves'
   | 'approve_teacher_leaves'
   | 'print_student_id_cards'
-  | 'manage_landing_page';
+  | 'manage_landing_page'
+  | 'view_own_attendance';
 
 export interface RolePermissions {
   [key: string]: Permission[];
@@ -92,6 +93,7 @@ export const ROLE_PERMISSIONS: RolePermissions = {
   student: [
     'view_dashboard',
     'view_exams',
+    'view_own_attendance',
   ],
   employee: [
     'view_dashboard',
@@ -108,7 +110,7 @@ export const ROLE_PERMISSIONS: RolePermissions = {
 export interface NavigationItem {
   name: string;
   href: string;
-  icon: any;
+  icon: string;
   permission: Permission;
   children?: NavigationItem[];
 }
@@ -270,6 +272,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     href: '/dashboard/sms-history',
     icon: 'ChatBubbleLeftRightIcon',
     permission: 'view_sms_history',
+  },
+  {
+    name: 'আমার উপস্থিতি',
+    href: '/dashboard/my-attendance',
+    icon: 'CalendarDaysIcon',
+    permission: 'view_own_attendance',
   },
 ];
 

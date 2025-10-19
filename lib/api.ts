@@ -313,6 +313,12 @@ export const attendanceAPI = {
     api.get(`/attendance/view?class_id=${classId}&month=${month}&year=${year}`),
   getTodayByClass: (classId: number) =>
     api.get(`/attendance/class/${classId}/today`),
+  getMyAttendance: (month?: number, year?: number) => {
+    const params = new URLSearchParams();
+    if (month) params.append('month', month.toString());
+    if (year) params.append('year', year.toString());
+    return api.get(`/attendance/my-attendance?${params.toString()}`);
+  },
 };
 
 export const examAPI = {

@@ -459,5 +459,103 @@ router.get('/class/:classId/today', authenticateToken, async (req, res) => {
   }
 });
 
+// GET /api/attendance/my-attendance - Get attendance records for the logged-in student
+router.get('/my-attendance', authenticateToken, async (req, res) => {
+  try {
+    // Only allow students to access this endpoint
+    if (req.user.role !== 'student') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied - only students can view their own attendance'
+      });
+    }
+
+    const { month, year } = req.query;
+    const studentId = req.user.id;
+
+    // Default to current month/year if not provided
+    const currentDate = new Date();
+    const targetMonth = month ? parseInt(month) : currentDate.getMonth() + 1;
+    const targetYear = year ? parseInt(year) : currentDate.getFullYear();
+
+    // Get student's enrolled classes
+    const enrollments = await prisma.enrollment.findMany({
+      where: {
+        student_id: studentId,
+        is_active: true
+      },
+      include: {
+        class: {
+          select: {
+            id: true,
+            name: true
+          }
+        }
+      }
+    });
+
+    if (enrollments.length === 0) {
+      return res.json({
+        success: true,
+        data: [],
+        message: 'No enrolled classes found'
+      });
+    }
+
+    // Get attendance records for all enrolled classes
+    const startDate = new Date(targetYear, targetMonth - 1, 1);
+    const endDate = new Date(targetYear, targetMonth, 0);
+
+    const attendanceRecords = await prisma.attendance.findMany({
+      where: {
+        student_id: studentId,
+        date: {
+          gte: startDate,
+          lte: endDate
+        }
+      },
+      include: {
+        class: {
+          select: {
+            id: true,
+            name: true
+          }
+        }
+      },
+      orderBy: {
+        date: 'desc'
+      }
+    });
+
+    // Format the response
+    const formattedRecords = attendanceRecords.map(record => ({
+      id: record.id,
+      date: record.date.toISOString().split('T')[0], // YYYY-MM-DD format
+      status: record.status,
+      notes: record.notes,
+      class_name: record.class.name,
+      class_id: record.class.id
+    }));
+
+    res.json({
+      success: true,
+      data: formattedRecords,
+      meta: {
+        month: targetMonth,
+        year: targetYear,
+        total_records: formattedRecords.length
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching student attendance:', error);
+    res.status(500).json({
+      success: false,
+      message: 'উপস্থিতির তথ্য লোড করতে সমস্যা হয়েছে',
+      error: error.message
+    });
+  }
+});
+
 module.exports = router;
 
