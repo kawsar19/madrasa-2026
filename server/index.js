@@ -125,6 +125,7 @@ app.use('/api/teacher-attendance', teacherAttendanceRoutes);
 app.use('/api/teacher-leaves', teacherLeavesRoutes);
 app.use('/api/landing-page', landingPageRoutes);
 app.use('/api/student-remarks', studentRemarksRoutes);
+app.use('/api/faqs', require('./routes/faq'));
 
 // 404 handler
 app.use('*', (req, res) => {

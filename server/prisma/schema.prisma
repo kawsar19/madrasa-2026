@@ -53,6 +53,7 @@ model Madrasa {
   landing_page_gallery  LandingPageGallery[]
   landing_page_announcements LandingPageAnnouncement[]
   student_remarks StudentRemark[]
+  faqs Faq[]
 
   @@map("madrasas")
 }
@@ -678,4 +679,25 @@ model StudentRemark {
   @@index([madrasa_id])
   @@index([created_at])
   @@index([remark_type])
+}
+
+// FAQ System
+model Faq {
+  id          Int      @id @default(autoincrement())
+  question    String   @db.Text
+  answer      String   @db.Text
+  category    String?  // Optional category for grouping FAQs
+  display_order Int    @default(0) // For ordering FAQs
+  is_active   Boolean  @default(true)
+  madrasa_id  Int
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  // Relations
+  madrasa     Madrasa  @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+
+  @@map("faqs")
+  @@index([madrasa_id])
+  @@index([is_active])
+  @@index([display_order])
 }

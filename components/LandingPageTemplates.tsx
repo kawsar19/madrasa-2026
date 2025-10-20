@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { PhoneIcon, EnvelopeIcon, MapPinIcon, Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline';
+import { PhoneIcon, EnvelopeIcon, MapPinIcon, Bars3Icon, XMarkIcon, ChevronUpIcon } from '@heroicons/react/24/outline';
 import { FaFacebook, FaYoutube, FaTwitter, FaInstagram } from 'react-icons/fa';
+import FAQSection from './FAQSection';
 
 interface LandingPageData {
   madrasa: {
@@ -96,6 +97,43 @@ const renderMarkdownText = (text: string) => {
     .replace(/\n/g, '<br>');
 };
 
+// Back to Top Button Component
+const BackToTopButton = () => {
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const toggleVisibility = () => {
+      if (window.pageYOffset > 300) {
+        setIsVisible(true);
+      } else {
+        setIsVisible(false);
+      }
+    };
+
+    window.addEventListener('scroll', toggleVisibility);
+    return () => window.removeEventListener('scroll', toggleVisibility);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  };
+
+  return (
+    <button
+      onClick={scrollToTop}
+      className={`fixed bottom-8 right-8 z-50 p-3 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-all duration-300 transform hover:scale-110 ${
+        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
+      }`}
+      aria-label="Back to top"
+    >
+      <ChevronUpIcon className="w-6 h-6" />
+    </button>
+  );
+};
+
 // Reusable Responsive Navigation Component
 const ResponsiveNavigation: React.FC<{ 
   data: LandingPageData; 
@@ -134,10 +172,19 @@ const ResponsiveNavigation: React.FC<{
             {/* Desktop Menu */}
             <div className="hidden md:flex space-x-6">
               {menuItems.map((item) => (
-                <a 
+                <a
                   key={item.href}
-                  href={item.href} 
+                  href={item.href}
                   className={`${linkClass} ${hoverClass} font-medium transition-colors`}
+                  onClick={(e) => {
+                    if (item.href.startsWith('#')) {
+                      e.preventDefault();
+                      const element = document.querySelector(item.href);
+                      if (element) {
+                        element.scrollIntoView({ behavior: 'smooth' });
+                      }
+                    }
+                  }}
                 >
                   {item.label}
                 </a>
@@ -185,7 +232,16 @@ const ResponsiveNavigation: React.FC<{
                 <a
                   key={item.href}
                   href={item.href}
-                  onClick={closeMobileMenu}
+                  onClick={(e) => {
+                    closeMobileMenu();
+                    if (item.href.startsWith('#')) {
+                      e.preventDefault();
+                      const element = document.querySelector(item.href);
+                      if (element) {
+                        element.scrollIntoView({ behavior: 'smooth' });
+                      }
+                    }
+                  }}
                   className={`block px-4 py-3 rounded-lg ${linkClass} ${hoverClass} font-medium transition-all duration-200 hover:bg-gray-50 hover:scale-105 hover:shadow-md transform ${isMobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'}`}
                   style={{
                     transitionDelay: isMobileMenuOpen ? `${index * 50}ms` : '0ms'
@@ -394,7 +450,7 @@ const LandingFooter: React.FC<{ data: LandingPageData; bgColor?: string }> = ({ 
 
 // Template 1: Modern Blue
 export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
-  <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
+  <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white scroll-smooth">
     {/* Responsive Navigation Menu */}
     <ResponsiveNavigation 
       data={data}
@@ -450,6 +506,17 @@ export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
     <StatsSection data={data} gradientClass="bg-gradient-to-r from-blue-600 to-indigo-600" />
     <FeaturesSection data={data} borderColor="border-blue-600" />
     <MessagesSection data={data} borderColor="border-blue-600" bgClass="bg-blue-50" />
+    
+    {/* FAQ Section */}
+    <FAQSection 
+      madrasaId={data.madrasa.id}
+      title="প্রায়শই জিজ্ঞাসিত প্রশ্ন"
+      subtitle="আপনার প্রশ্নের উত্তর খুঁজে বের করুন"
+      bgClass="bg-white"
+      textColor="text-gray-900"
+      borderColor="border-blue-600"
+      accentColor="text-blue-600"
+    />
 
     {/* Classes Section */}
     {data.settings.show_classes && data.classes && data.classes.length > 0 && (
@@ -551,12 +618,13 @@ export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
     )}
 
     <LandingFooter data={data} />
+    <BackToTopButton />
   </div>
 );
 
 // Template 2: Green Islamic
 export const LandingTemplate2: React.FC<TemplateProps> = ({ data }) => (
-  <div className="min-h-screen">
+  <div className="min-h-screen scroll-smooth">
     {/* Responsive Navigation Menu */}
     <ResponsiveNavigation 
       data={data}
@@ -601,6 +669,17 @@ export const LandingTemplate2: React.FC<TemplateProps> = ({ data }) => (
     <StatsSection data={data} gradientClass="bg-gradient-to-r from-green-700 to-teal-600" />
     <FeaturesSection data={data} borderColor="border-green-600" bgClass="bg-green-50" />
     <MessagesSection data={data} borderColor="border-green-600" />
+    
+    {/* FAQ Section */}
+    <FAQSection 
+      madrasaId={data.madrasa.id}
+      title="প্রায়শই জিজ্ঞাসিত প্রশ্ন"
+      subtitle="আপনার প্রশ্নের উত্তর খুঁজে বের করুন"
+      bgClass="bg-white"
+      textColor="text-green-900"
+      borderColor="border-green-600"
+      accentColor="text-green-600"
+    />
 
     {/* Classes */}
     {data.settings.show_classes && data.classes && data.classes.length > 0 && (
@@ -689,12 +768,13 @@ export const LandingTemplate2: React.FC<TemplateProps> = ({ data }) => (
     )}
 
     <LandingFooter data={data} bgColor="bg-green-900" />
+    <BackToTopButton />
   </div>
 );
 
 // Template 3: Orange Vibrant
 export const LandingTemplate3: React.FC<TemplateProps> = ({ data }) => (
-  <div className="min-h-screen">
+  <div className="min-h-screen scroll-smooth">
     {/* Responsive Navigation Menu */}
     <ResponsiveNavigation 
       data={data}
@@ -735,6 +815,17 @@ export const LandingTemplate3: React.FC<TemplateProps> = ({ data }) => (
     <StatsSection data={data} gradientClass="bg-gradient-to-br from-orange-500 to-pink-600" />
     <FeaturesSection data={data} borderColor="border-orange-500" bgClass="bg-orange-50" />
     <MessagesSection data={data} borderColor="border-orange-500" />
+    
+    {/* FAQ Section */}
+    <FAQSection 
+      madrasaId={data.madrasa.id}
+      title="প্রায়শই জিজ্ঞাসিত প্রশ্ন"
+      subtitle="আপনার প্রশ্নের উত্তর খুঁজে বের করুন"
+      bgClass="bg-white"
+      textColor="text-orange-900"
+      borderColor="border-orange-500"
+      accentColor="text-orange-600"
+    />
 
     {data.settings.show_classes && data.classes && (
       <section id="classes" className="py-16 px-4">
@@ -794,12 +885,13 @@ export const LandingTemplate3: React.FC<TemplateProps> = ({ data }) => (
     )}
 
     <LandingFooter data={data} />
+    <BackToTopButton />
   </div>
 );
 
 // Template 4: Professional Clean
 export const LandingTemplate4: React.FC<TemplateProps> = ({ data }) => (
-  <div className="min-h-screen bg-white">
+  <div className="min-h-screen bg-white scroll-smooth">
     {/* Responsive Navigation Menu */}
     <ResponsiveNavigation 
       data={data}
@@ -842,6 +934,17 @@ export const LandingTemplate4: React.FC<TemplateProps> = ({ data }) => (
     <StatsSection data={data} gradientClass="bg-gray-900" />
     <FeaturesSection data={data} borderColor="border-gray-900" bgClass="bg-gray-50" />
     <MessagesSection data={data} borderColor="border-gray-900" bgClass="bg-gray-50" />
+    
+    {/* FAQ Section */}
+    <FAQSection 
+      madrasaId={data.madrasa.id}
+      title="প্রায়শই জিজ্ঞাসিত প্রশ্ন"
+      subtitle="আপনার প্রশ্নের উত্তর খুঁজে বের করুন"
+      bgClass="bg-white"
+      textColor="text-gray-900"
+      borderColor="border-gray-900"
+      accentColor="text-gray-900"
+    />
 
     {/* Classes */}
     {data.settings.show_classes && data.classes && (
@@ -928,12 +1031,13 @@ export const LandingTemplate4: React.FC<TemplateProps> = ({ data }) => (
       </div>
     </section>
     <LandingFooter data={data} />
+    <BackToTopButton />
   </div>
 );
 
 // Template 5: Elegant Purple
 export const LandingTemplate5: React.FC<TemplateProps> = ({ data }) => (
-  <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-white">
+  <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-white scroll-smooth">
     {/* Responsive Navigation Menu */}
     <ResponsiveNavigation 
       data={data}
@@ -978,6 +1082,17 @@ export const LandingTemplate5: React.FC<TemplateProps> = ({ data }) => (
     <StatsSection data={data} gradientClass="bg-gradient-to-r from-purple-600 to-pink-600" />
     <FeaturesSection data={data} borderColor="border-purple-600" bgClass="bg-purple-50" />
     <MessagesSection data={data} borderColor="border-purple-600" bgClass="bg-purple-50" />
+    
+    {/* FAQ Section */}
+    <FAQSection 
+      madrasaId={data.madrasa.id}
+      title="প্রায়শই জিজ্ঞাসিত প্রশ্ন"
+      subtitle="আপনার প্রশ্নের উত্তর খুঁজে বের করুন"
+      bgClass="bg-white"
+      textColor="text-purple-900"
+      borderColor="border-purple-600"
+      accentColor="text-purple-600"
+    />
 
     {data.settings.show_classes && data.classes && (
       <section id="classes" className="py-16 px-4 bg-purple-50">
@@ -1037,6 +1152,7 @@ export const LandingTemplate5: React.FC<TemplateProps> = ({ data }) => (
     )}
 
     <LandingFooter data={data} bgColor="bg-gradient-to-r from-purple-900 to-pink-900" />
+    <BackToTopButton />
   </div>
 );
 
