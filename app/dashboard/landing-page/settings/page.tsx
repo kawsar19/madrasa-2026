@@ -43,6 +43,7 @@ export default function LandingPageSettingsPage() {
     youtube_url: '',
     twitter_url: '',
     instagram_url: '',
+    landing_page_url: '',
     primary_color: '#3B82F6',
     secondary_color: '#10B981',
     show_stats: true,
@@ -117,6 +118,7 @@ export default function LandingPageSettingsPage() {
         youtube_url: settings.youtube_url || '',
         twitter_url: settings.twitter_url || '',
         instagram_url: settings.instagram_url || '',
+        landing_page_url: settings.landing_page_url || '',
         primary_color: settings.primary_color || '#3B82F6',
         secondary_color: settings.secondary_color || '#10B981',
         show_stats: settings.show_stats !== false,
@@ -194,9 +196,10 @@ export default function LandingPageSettingsPage() {
         headers: { Authorization: `Bearer ${token}` }
       });
       alert('✅ সেটিংস সফলভাবে সংরক্ষিত হয়েছে!');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving settings:', error);
-      alert('সেটিংস সংরক্ষণ করতে সমস্যা হয়েছে');
+      const errorMessage = error.response?.data?.details || error.response?.data?.error || 'সেটিংস সংরক্ষণ করতে সমস্যা হয়েছে';
+      alert(`❌ ${errorMessage}`);
     } finally {
       setSaving(false);
     }
@@ -313,6 +316,32 @@ export default function LandingPageSettingsPage() {
               Preview দেখুন
             </a>
           )}
+        </div>
+      </div>
+
+      {/* Landing Page URL Field */}
+      <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <GlobeAltIcon className="w-6 h-6 text-indigo-600" />
+          Landing Page URL
+        </h2>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-2">
+              Landing Page URL (ঐচ্ছিক)
+            </label>
+            <input
+              type="url"
+              name="landing_page_url"
+              value={formData.landing_page_url}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="https://your-madrasa.com"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              আপনার নিজস্ব landing page URL যোগ করুন (যদি থাকে)
+            </p>
+          </div>
         </div>
       </div>
 

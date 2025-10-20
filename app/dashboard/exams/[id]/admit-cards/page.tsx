@@ -62,9 +62,7 @@ export default function AdmitCardsPage() {
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
+
 
   const handleDownloadClick = () => {
     setShowTemplateModal(true);
@@ -81,70 +79,26 @@ export default function AdmitCardsPage() {
       const examName = data.exam.name.replace(/[^a-zA-Z0-9\u0980-\u09FF]/g, '_');
       const filename = `Admit_Cards_${examName}_Template${templateId}.pdf`;
       
-      // Get the full HTML with styles
-      const styles = Array.from(document.styleSheets)
-        .map(styleSheet => {
-          try {
-            return Array.from(styleSheet.cssRules)
-              .map(rule => rule.cssText)
-              .join('\n');
-          } catch (e) {
-            return '';
-          }
-        })
-        .join('\n');
+      // Get the content from the element
+      const content = element.innerHTML;
 
-      // Create complete HTML document
-      const htmlContent = `
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <meta charset="utf-8">
-            <style>
-              ${styles}
-              
-              * {
-                font-family: 'Kalpurush', Arial, Helvetica, sans-serif !important;
-              }
-              
-              body {
-                margin: 0;
-                padding: 20px;
-                font-family: 'Kalpurush', Arial, Helvetica, sans-serif !important;
-              }
-              
-              .admit-card {
-                background: white !important;
-                page-break-after: always;
-                break-after: page;
-                margin-bottom: 20px;
-              }
-              
-              .admit-card:last-child {
-                page-break-after: auto;
-                break-after: auto;
-              }
-              
-              @page {
-                size: A4;
-                margin: 15mm;
-              }
-            </style>
-          </head>
-          <body>
-            ${element.innerHTML}
-          </body>
-        </html>
-      `;
+      // Validate content before sending
+      if (!content || content.length === 0) {
+        throw new Error('Content is empty');
+      }
+
+      // Encode content as base64 to handle Unicode characters safely
+      const encodedContent = btoa(unescape(encodeURIComponent(content)));
 
       // Call API to generate PDF
       const response = await fetch('/api/generate-admit-cards', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json; charset=utf-8',
         },
         body: JSON.stringify({
-          html: htmlContent,
+          content: content,
+          encodedContent: encodedContent,
           filename: filename,
         }),
       });
@@ -154,8 +108,10 @@ export default function AdmitCardsPage() {
         throw new Error(error.message || 'Failed to generate PDF');
       }
 
-      // Download the PDF
+      // Handle binary PDF response
       const blob = await response.blob();
+      
+      // Download the PDF
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -166,15 +122,11 @@ export default function AdmitCardsPage() {
       document.body.removeChild(a);
       
       alert('✅ Admit cards সফলভাবে ডাউনলোড হয়েছে!');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error generating PDF:', error);
-      
-      // Show alert with option to use print dialog
-      const usePrint = confirm(`❌ PDF ডাউনলোড করতে সমস্যা হয়েছে।\n\n${error?.message || 'Unknown error'}\n\nপ্রিন্ট ডায়ালগ খুলবেন? সেখান থেকে "Save as PDF" নির্বাচন করতে পারবেন।`);
-      
-      if (usePrint) {
-        handlePrint();
-      }
+      const errorMessage = error instanceof Error ? error.message : 'অজানা ত্রুটি';
+      alert(`❌ PDF জেনারেট করতে সমস্যা হয়েছে: ${errorMessage}`);
+
     } finally {
       setDownloading(false);
     }
@@ -224,13 +176,7 @@ export default function AdmitCardsPage() {
           <ArrowDownTrayIcon className={`h-5 w-5 ${downloading ? 'animate-bounce' : ''}`} />
           {downloading ? 'ডাউনলোড হচ্ছে...' : 'PDF ডাউনলোড'}
         </button>
-        <button
-          onClick={handlePrint}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-        >
-          <PrinterIcon className="h-5 w-5" />
-          প্রিন্ট করুন / PDF সেভ
-        </button>
+    
         <div className="ml-auto">
           <div className="text-sm text-gray-600 flex items-center mb-1">
             মোট: <span className="font-bold ml-1">{data.students.length}</span> জন শিক্ষার্থী

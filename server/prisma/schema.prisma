@@ -560,6 +560,9 @@ model LandingPageSetting {
   twitter_url           String?
   instagram_url         String?
   
+  // Landing Page URL
+  landing_page_url      String?
+  
   // Styling
   primary_color         String   @default("#3B82F6")
   secondary_color       String   @default("#10B981")

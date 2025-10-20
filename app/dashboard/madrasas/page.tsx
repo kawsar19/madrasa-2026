@@ -172,7 +172,13 @@ export default function MadrasasPage() {
     setSuccess('');
 
     try {
-      const response = await madrasaAPI.create(formData);
+      // Convert Bengali digits to English digits in phone number
+      const processedFormData = {
+        ...formData,
+        phone: convertBengaliToEnglishDigits(formData.phone)
+      };
+
+      const response = await madrasaAPI.create(processedFormData);
       setSuccess('মাদরাসা সফলভাবে তৈরি হয়েছে');
       setShowCreateModal(false);
       resetForm();
@@ -184,6 +190,18 @@ export default function MadrasasPage() {
     }
   };
 
+  // Function to convert Bengali digits to English digits
+  const convertBengaliToEnglishDigits = (text: string) => {
+    const bengaliDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    const englishDigits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    
+    let converted = text;
+    bengaliDigits.forEach((bengali, index) => {
+      converted = converted.replace(new RegExp(bengali, 'g'), englishDigits[index]);
+    });
+    return converted;
+  };
+
   const handleSubmitEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -192,7 +210,13 @@ export default function MadrasasPage() {
     if (!selectedMadrasa) return;
 
     try {
-      const response = await madrasaAPI.update(selectedMadrasa.id, formData);
+      // Convert Bengali digits to English digits in phone number
+      const processedFormData = {
+        ...formData,
+        phone: convertBengaliToEnglishDigits(formData.phone)
+      };
+
+      const response = await madrasaAPI.update(selectedMadrasa.id, processedFormData);
       setSuccess('মাদরাসা সফলভাবে আপডেট হয়েছে');
       setShowEditModal(false);
       resetForm();
@@ -578,7 +602,13 @@ export default function MadrasasPage() {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm form-input"
+                    placeholder="০৩১-৭২১০০০ বা 031-721000"
                   />
+                  {formData.phone && formData.phone !== convertBengaliToEnglishDigits(formData.phone) && (
+                    <p className="mt-1 text-xs text-blue-600">
+                      সংরক্ষিত হবে: {convertBengaliToEnglishDigits(formData.phone)}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -693,7 +723,13 @@ export default function MadrasasPage() {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm form-input"
+                    placeholder="০৩১-৭২১০০০ বা 031-721000"
                   />
+                  {formData.phone && formData.phone !== convertBengaliToEnglishDigits(formData.phone) && (
+                    <p className="mt-1 text-xs text-blue-600">
+                      সংরক্ষিত হবে: {convertBengaliToEnglishDigits(formData.phone)}
+                    </p>
+                  )}
                 </div>
 
                 <div>

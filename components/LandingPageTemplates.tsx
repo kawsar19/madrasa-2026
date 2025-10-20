@@ -1,6 +1,8 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { PhoneIcon, EnvelopeIcon, MapPinIcon } from '@heroicons/react/24/outline';
+import { PhoneIcon, EnvelopeIcon, MapPinIcon, Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline';
 import { FaFacebook, FaYoutube, FaTwitter, FaInstagram } from 'react-icons/fa';
 
 interface LandingPageData {
@@ -78,6 +80,135 @@ interface LandingPageData {
 interface TemplateProps {
   data: LandingPageData;
 }
+
+// Reusable function to render markdown-like text
+const renderMarkdownText = (text: string) => {
+  if (!text) return '';
+  
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900">$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
+    .replace(/^### (.*$)/gim, '<h3 class="text-xl font-bold text-gray-900 mt-6 mb-3">$1</h3>')
+    .replace(/^## (.*$)/gim, '<h2 class="text-2xl font-bold text-gray-900 mt-6 mb-4">$1</h2>')
+    .replace(/^# (.*$)/gim, '<h1 class="text-3xl font-bold text-gray-900 mt-6 mb-4">$1</h1>')
+    .replace(/^\* (.*$)/gim, '<li class="ml-4 mb-2 flex items-start"><span class="mr-2">•</span><span>$1</span></li>')
+    .replace(/\n\n/g, '</p><p class="mb-4">')
+    .replace(/\n/g, '<br>');
+};
+
+// Reusable Responsive Navigation Component
+const ResponsiveNavigation: React.FC<{ 
+  data: LandingPageData; 
+  navClass?: string; 
+  linkClass?: string; 
+  hoverClass?: string;
+  mobileBgClass?: string;
+}> = ({ data, navClass = "bg-white shadow-md", linkClass = "text-gray-700", hoverClass = "hover:text-blue-600", mobileBgClass = "bg-white" }) => {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const toggleMobileMenu = () => {
+    setIsMobileMenuOpen(!isMobileMenuOpen);
+  };
+
+  const closeMobileMenu = () => {
+    setIsMobileMenuOpen(false);
+  };
+
+  const menuItems = [
+    { href: "#hero", label: "Home" },
+    { href: "#about", label: "সম্পর্কে" },
+    ...(data.settings.show_classes ? [{ href: "#classes", label: "ক্লাস" }] : []),
+    ...(data.settings.show_teachers ? [{ href: "#teachers", label: "শিক্ষকগণ" }] : []),
+    ...(data.settings.show_gallery ? [{ href: "#gallery", label: "Gallery" }] : []),
+    ...(data.settings.show_announcements ? [{ href: "#announcements", label: "খবর" }] : []),
+    ...(data.settings.show_contact ? [{ href: "#contact", label: "যোগাযোগ" }] : []),
+  ];
+
+  return (
+    <>
+      <nav className={`${navClass} sticky top-0 z-50`}>
+        <div className="max-w-6xl mx-auto px-4 py-4">
+          <div className="flex justify-between items-center">
+            <h1 className="text-xl font-bold text-gray-900">{data.madrasa.name}</h1>
+            
+            {/* Desktop Menu */}
+            <div className="hidden md:flex space-x-6">
+              {menuItems.map((item) => (
+                <a 
+                  key={item.href}
+                  href={item.href} 
+                  className={`${linkClass} ${hoverClass} font-medium transition-colors`}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+
+            {/* Mobile Menu Button */}
+            <button
+              onClick={toggleMobileMenu}
+              className="md:hidden p-2 rounded-lg hover:bg-gray-100 transition-all duration-200 hover:scale-110 active:scale-95"
+              aria-label="Open mobile menu"
+            >
+              <Bars3Icon className={`h-6 w-6 text-gray-700 transition-transform duration-200 ${isMobileMenuOpen ? 'rotate-90' : 'rotate-0'}`} />
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Mobile Offcanvas Menu */}
+      <div className={`fixed inset-0 z-50 md:hidden transition-opacity duration-300 ${isMobileMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}>
+        {/* Backdrop */}
+        <div 
+          className={`absolute inset-0 bg-black transition-opacity duration-300 ${isMobileMenuOpen ? 'bg-opacity-50' : 'bg-opacity-0'}`}
+          onClick={closeMobileMenu}
+        />
+        
+        {/* Offcanvas Panel */}
+        <div className={`absolute right-0 top-0 h-full w-80 max-w-[85vw] ${mobileBgClass} shadow-2xl transform transition-all duration-300 ease-out ${isMobileMenuOpen ? 'translate-x-0 opacity-100 scale-100' : 'translate-x-full opacity-0 scale-95'}`}>
+          {/* Header */}
+          <div className="flex items-center justify-between p-4 border-b border-gray-200">
+            <h2 className="text-lg font-bold text-gray-900">Menu</h2>
+            <button
+              onClick={closeMobileMenu}
+              className="p-2 rounded-lg hover:bg-gray-100 transition-all duration-200 hover:scale-110 active:scale-95 hover:rotate-90"
+              aria-label="Close mobile menu"
+            >
+              <XMarkIcon className="h-6 w-6 text-gray-700" />
+            </button>
+          </div>
+
+          {/* Menu Items */}
+          <div className="p-4">
+            <div className="space-y-2">
+              {menuItems.map((item, index) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={closeMobileMenu}
+                  className={`block px-4 py-3 rounded-lg ${linkClass} ${hoverClass} font-medium transition-all duration-200 hover:bg-gray-50 hover:scale-105 hover:shadow-md transform ${isMobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'}`}
+                  style={{
+                    transitionDelay: isMobileMenuOpen ? `${index * 50}ms` : '0ms'
+                  }}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200">
+            <div className="text-center">
+              <p className="text-sm text-gray-600">{data.madrasa.name}</p>
+              <p className="text-xs text-gray-500 mt-1">ইসলামী শিক্ষা প্রতিষ্ঠান</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
 
 // Reusable Stats Component
 const StatsSection: React.FC<{ data: LandingPageData; gradientClass: string }> = ({ data, gradientClass }) => {
@@ -204,7 +335,12 @@ const LandingFooter: React.FC<{ data: LandingPageData; bgColor?: string }> = ({ 
         {/* About */}
         <div>
           <h3 className="text-xl font-bold mb-4">{data.madrasa.name}</h3>
-          <p className="text-gray-400 text-sm">{data.settings.about_description?.substring(0, 150)}...</p>
+          <p className="text-gray-400 text-sm">
+            {data.settings.about_description ? 
+              data.settings.about_description.replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').substring(0, 150) + '...' 
+              : 'আমরা একটি আধুনিক ইসলামী শিক্ষা প্রতিষ্ঠান...'
+            }
+          </p>
         </div>
         
         {/* Contact */}
@@ -259,33 +395,14 @@ const LandingFooter: React.FC<{ data: LandingPageData; bgColor?: string }> = ({ 
 // Template 1: Modern Blue
 export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
   <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
-    {/* Navigation Menu */}
-    <nav className="bg-white shadow-md sticky top-0 z-50">
-      <div className="max-w-6xl mx-auto px-4 py-4">
-        <div className="flex justify-between items-center">
-          <h1 className="text-xl font-bold text-gray-900">{data.madrasa.name}</h1>
-          <div className="hidden md:flex space-x-6">
-            <a href="#hero" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">Home</a>
-            <a href="#about" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">সম্পর্কে</a>
-            {data.settings.show_classes && (
-              <a href="#classes" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">ক্লাস</a>
-            )}
-            {data.settings.show_teachers && (
-              <a href="#teachers" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">শিক্ষকগণ</a>
-            )}
-            {data.settings.show_gallery && (
-              <a href="#gallery" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">Gallery</a>
-            )}
-            {data.settings.show_announcements && (
-              <a href="#announcements" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">খবর</a>
-            )}
-            {data.settings.show_contact && (
-              <a href="#contact" className="text-gray-700 hover:text-blue-600 font-medium transition-colors">যোগাযোগ</a>
-            )}
-          </div>
-        </div>
-      </div>
-    </nav>
+    {/* Responsive Navigation Menu */}
+    <ResponsiveNavigation 
+      data={data}
+      navClass="bg-white shadow-md"
+      linkClass="text-gray-700"
+      hoverClass="hover:text-blue-600"
+      mobileBgClass="bg-white"
+    />
 
     {/* Hero Section */}
     <section id="hero" className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-20 px-4">
@@ -313,9 +430,15 @@ export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
         </h2>
         <div className="grid md:grid-cols-2 gap-8 items-center">
           <div>
-            <p className="text-lg text-gray-700 leading-relaxed">
-              {data.settings.about_description || 'আমরা একটি আধুনিক ইসলামী শিক্ষা প্রতিষ্ঠান...'}
-            </p>
+            <div className="text-lg text-gray-700 leading-relaxed prose prose-lg max-w-none">
+              {data.settings.about_description ? (
+                <div dangerouslySetInnerHTML={{
+                  __html: renderMarkdownText(data.settings.about_description)
+                }} />
+              ) : (
+                <p>আমরা একটি আধুনিক ইসলামী শিক্ষা প্রতিষ্ঠান...</p>
+              )}
+            </div>
           </div>
           <div className="bg-blue-100 rounded-2xl h-64 flex items-center justify-center">
             <span className="text-6xl">🕌</span>
@@ -434,20 +557,14 @@ export const LandingTemplate1: React.FC<TemplateProps> = ({ data }) => (
 // Template 2: Green Islamic
 export const LandingTemplate2: React.FC<TemplateProps> = ({ data }) => (
   <div className="min-h-screen">
-    {/* Navigation */}
-    <nav className="bg-green-700 text-white sticky top-0 z-50">
-      <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
-        <h1 className="text-xl font-bold">{data.madrasa.name}</h1>
-        <div className="hidden md:flex space-x-6">
-          <a href="#hero" className="hover:text-green-200 transition-colors">Home</a>
-          <a href="#about" className="hover:text-green-200 transition-colors">সম্পর্কে</a>
-          {data.settings.show_classes && <a href="#classes" className="hover:text-green-200 transition-colors">ক্লাস</a>}
-          {data.settings.show_gallery && <a href="#gallery" className="hover:text-green-200 transition-colors">Gallery</a>}
-          {data.settings.show_announcements && <a href="#announcements" className="hover:text-green-200 transition-colors">খবর</a>}
-          {data.settings.show_contact && <a href="#contact" className="hover:text-green-200 transition-colors">যোগাযোগ</a>}
-        </div>
-      </div>
-    </nav>
+    {/* Responsive Navigation Menu */}
+    <ResponsiveNavigation 
+      data={data}
+      navClass="bg-green-700 text-white"
+      linkClass="text-white"
+      hoverClass="hover:text-green-200"
+      mobileBgClass="bg-green-700 text-white"
+    />
 
     {/* Hero */}
     <section id="hero" className="bg-gradient-to-r from-green-700 to-teal-600 text-white py-24 px-4">
@@ -469,9 +586,15 @@ export const LandingTemplate2: React.FC<TemplateProps> = ({ data }) => (
         <h2 className="text-4xl font-bold text-green-900 mb-8">
           {data.settings.about_title || 'আমাদের সম্পর্কে'}
         </h2>
-        <p className="text-lg text-gray-700 max-w-3xl mx-auto leading-relaxed">
-          {data.settings.about_description}
-        </p>
+        <div className="text-lg text-gray-700 max-w-3xl mx-auto leading-relaxed">
+          {data.settings.about_description ? (
+            <div dangerouslySetInnerHTML={{
+              __html: renderMarkdownText(data.settings.about_description)
+            }} />
+          ) : (
+            <p>আমরা একটি আধুনিক ইসলামী শিক্ষা প্রতিষ্ঠান...</p>
+          )}
+        </div>
       </div>
     </section>
 
@@ -572,7 +695,16 @@ export const LandingTemplate2: React.FC<TemplateProps> = ({ data }) => (
 // Template 3: Orange Vibrant
 export const LandingTemplate3: React.FC<TemplateProps> = ({ data }) => (
   <div className="min-h-screen">
-    <section className="bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 text-white py-32 px-4">
+    {/* Responsive Navigation Menu */}
+    <ResponsiveNavigation 
+      data={data}
+      navClass="bg-orange-600 text-white shadow-lg"
+      linkClass="text-white"
+      hoverClass="hover:text-orange-200"
+      mobileBgClass="bg-orange-600 text-white"
+    />
+
+    <section id="hero" className="bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 text-white py-32 px-4">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-6xl md:text-7xl font-bold mb-6 text-center">
           {data.settings.hero_title || data.madrasa.name}
@@ -588,9 +720,15 @@ export const LandingTemplate3: React.FC<TemplateProps> = ({ data }) => (
         <h2 className="text-5xl font-bold text-center text-orange-900 mb-8">
           {data.settings.about_title}
         </h2>
-        <p className="text-xl text-gray-700 text-center max-w-4xl mx-auto">
-          {data.settings.about_description}
-        </p>
+        <div className="text-xl text-gray-700 text-center max-w-4xl mx-auto">
+          {data.settings.about_description ? (
+            <div dangerouslySetInnerHTML={{
+              __html: renderMarkdownText(data.settings.about_description)
+            }} />
+          ) : (
+            <p>আমরা একটি আধুনিক ইসলামী শিক্ষা প্রতিষ্ঠান...</p>
+          )}
+        </div>
       </div>
     </section>
 
@@ -662,17 +800,14 @@ export const LandingTemplate3: React.FC<TemplateProps> = ({ data }) => (
 // Template 4: Professional Clean
 export const LandingTemplate4: React.FC<TemplateProps> = ({ data }) => (
   <div className="min-h-screen bg-white">
-    {/* Navigation */}
-    <nav className="bg-white shadow-md py-4 px-4">
-      <div className="max-w-6xl mx-auto flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900">{data.madrasa.name}</h1>
-        <div className="space-x-4">
-          <a href="#about" className="text-gray-700 hover:text-blue-600">সম্পর্কে</a>
-          <a href="#classes" className="text-gray-700 hover:text-blue-600">ক্লাস</a>
-          <a href="#contact" className="text-gray-700 hover:text-blue-600">যোগাযোগ</a>
-        </div>
-      </div>
-    </nav>
+    {/* Responsive Navigation Menu */}
+    <ResponsiveNavigation 
+      data={data}
+      navClass="bg-white shadow-md"
+      linkClass="text-gray-700"
+      hoverClass="hover:text-blue-600"
+      mobileBgClass="bg-white"
+    />
 
     {/* Hero */}
     <section className="py-20 px-4">
@@ -692,9 +827,15 @@ export const LandingTemplate4: React.FC<TemplateProps> = ({ data }) => (
         <h2 className="text-4xl font-bold text-gray-900 mb-8 text-center">
           {data.settings.about_title}
         </h2>
-        <p className="text-lg text-gray-700 text-center leading-relaxed">
-          {data.settings.about_description}
-        </p>
+        <div className="text-lg text-gray-700 text-center leading-relaxed">
+          {data.settings.about_description ? (
+            <div dangerouslySetInnerHTML={{
+              __html: renderMarkdownText(data.settings.about_description)
+            }} />
+          ) : (
+            <p>আমরা একটি আধুনিক ইসলামী শিক্ষা প্রতিষ্ঠান...</p>
+          )}
+        </div>
       </div>
     </section>
 
@@ -793,7 +934,16 @@ export const LandingTemplate4: React.FC<TemplateProps> = ({ data }) => (
 // Template 5: Elegant Purple
 export const LandingTemplate5: React.FC<TemplateProps> = ({ data }) => (
   <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-white">
-    <section className="relative bg-gradient-to-r from-purple-600 to-pink-600 text-white py-28 px-4 overflow-hidden">
+    {/* Responsive Navigation Menu */}
+    <ResponsiveNavigation 
+      data={data}
+      navClass="bg-purple-600 text-white shadow-lg"
+      linkClass="text-white"
+      hoverClass="hover:text-purple-200"
+      mobileBgClass="bg-purple-600 text-white"
+    />
+
+    <section id="hero" className="relative bg-gradient-to-r from-purple-600 to-pink-600 text-white py-28 px-4 overflow-hidden">
       <div className="absolute inset-0 opacity-20">
         <div className="absolute top-10 left-10 w-72 h-72 bg-white rounded-full blur-3xl"></div>
         <div className="absolute bottom-10 right-10 w-96 h-96 bg-pink-300 rounded-full blur-3xl"></div>
@@ -813,9 +963,15 @@ export const LandingTemplate5: React.FC<TemplateProps> = ({ data }) => (
         <h2 className="text-5xl font-bold text-center bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-8">
           {data.settings.about_title}
         </h2>
-        <p className="text-xl text-gray-700 text-center max-w-4xl mx-auto leading-relaxed">
-          {data.settings.about_description}
-        </p>
+        <div className="text-xl text-gray-700 text-center max-w-4xl mx-auto leading-relaxed">
+          {data.settings.about_description ? (
+            <div dangerouslySetInnerHTML={{
+              __html: renderMarkdownText(data.settings.about_description)
+            }} />
+          ) : (
+            <p>আমরা একটি আধুনিক ইসলামী শিক্ষা প্রতিষ্ঠান...</p>
+          )}
+        </div>
       </div>
     </section>
 

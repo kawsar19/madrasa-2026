@@ -166,7 +166,8 @@ router.put('/settings', authenticateToken, authorize('madrasa_principal'), async
     console.error('Error updating settings:', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to update settings'
+      error: 'Failed to update settings',
+      details: error.message
     });
   }
 });
