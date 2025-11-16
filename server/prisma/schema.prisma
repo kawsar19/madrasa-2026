@@ -54,6 +54,7 @@ model Madrasa {
   landing_page_announcements LandingPageAnnouncement[]
   student_remarks StudentRemark[]
   faqs Faq[]
+  examRoutines ExamRoutine[]
 
   @@map("madrasas")
 }
@@ -106,6 +107,7 @@ model User {
   reviewed_leaves TeacherLeave[] @relation("ReviewedLeaves")
   student_remarks StudentRemark[] @relation("StudentRemarks")
   teacher_remarks StudentRemark[] @relation("TeacherRemarks")
+  examRoutinesCreated ExamRoutine[] @relation("ExamRoutineCreator")
 
   @@map("users")
 }
@@ -129,6 +131,7 @@ model Class {
   enrollments  Enrollment[]
   subjects     Subject[]
   attendance   Attendance[]
+  examRoutines ExamRoutine[]
 
   @@map("classes")
 }
@@ -165,6 +168,7 @@ model Subject {
   madrasa      Madrasa       @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
   examSubjects ExamSubject[] @relation("ExamSubjects")
   examResults  ExamResult[]  @relation("ExamResultSubject")
+  routineEntries ExamRoutineEntry[]
 
   @@map("subjects")
 }
@@ -360,6 +364,7 @@ model Exam {
   // Relations
   examSubjects    ExamSubject[] // Multiple subjects (can be from different classes)
   results         ExamResult[]
+  routines        ExamRoutine[]
 
   @@map("exams")
   @@index([madrasa_id])
@@ -421,6 +426,47 @@ model ExamResult {
   @@map("exam_results")
   @@index([exam_id])
   @@index([student_id])
+  @@index([subject_id])
+}
+
+model ExamRoutine {
+  id          Int      @id @default(autoincrement())
+  madrasa_id  Int
+  exam_id     Int?
+  class_id    Int
+  title       String
+  note        String?
+  created_by  Int
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  madrasa   Madrasa @relation(fields: [madrasa_id], references: [id], onDelete: Cascade)
+  exam      Exam?    @relation(fields: [exam_id], references: [id], onDelete: SetNull)
+  class     Class    @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  createdBy User     @relation("ExamRoutineCreator", fields: [created_by], references: [id], onDelete: Cascade)
+  entries   ExamRoutineEntry[]
+
+  @@map("exam_routines")
+  @@index([madrasa_id])
+  @@index([exam_id])
+  @@unique([madrasa_id, class_id, exam_id])
+}
+
+model ExamRoutineEntry {
+  id          Int      @id @default(autoincrement())
+  routine_id  Int
+  subject_id  Int
+  exam_date   DateTime @db.Date
+  start_time  String
+  end_time    String
+  order_index Int      @default(1)
+  created_at  DateTime @default(now())
+
+  routine ExamRoutine @relation(fields: [routine_id], references: [id], onDelete: Cascade)
+  subject Subject     @relation(fields: [subject_id], references: [id], onDelete: Cascade)
+
+  @@map("exam_routine_entries")
+  @@index([routine_id])
   @@index([subject_id])
 }
 

@@ -356,6 +356,32 @@ export const examAPI = {
   getAdmitCards: (id: number) => api.get(`/exams/${id}/admit-cards`),
 };
 
+export const examRoutineAPI = {
+  get: (params: { madrasa_id?: number; class_id?: number; exam_id?: number }) => {
+    const queryParams = new URLSearchParams();
+    if (params.madrasa_id) queryParams.append('madrasa_id', params.madrasa_id.toString());
+    if (params.class_id) queryParams.append('class_id', params.class_id.toString());
+    if (params.exam_id) queryParams.append('exam_id', params.exam_id.toString());
+    const queryString = queryParams.toString();
+    return api.get(`/exam-routines${queryString ? `?${queryString}` : ''}`);
+  },
+  getById: (id: number) => api.get(`/exam-routines/${id}`),
+  save: (data: {
+    madrasa_id?: number;
+    exam_id?: number | null;
+    class_id: number;
+    title: string;
+    note?: string;
+    entries: Array<{
+      subject_id: number;
+      exam_date: string;
+      start_time: string;
+      end_time: string;
+      order_index?: number;
+    }>;
+  }) => api.post('/exam-routines', data),
+};
+
 export const teacherLeavesAPI = {
   getAll: (params?: { status?: string; teacher_id?: number; page?: number; limit?: number }) => {
     const queryParams = new URLSearchParams();

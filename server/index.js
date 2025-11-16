@@ -29,6 +29,7 @@ const teacherAttendanceRoutes = require('./routes/teacher-attendance');
 const teacherLeavesRoutes = require('./routes/teacher-leaves');
 const landingPageRoutes = require('./routes/landing-page');
 const studentRemarksRoutes = require('./routes/student-remarks');
+const examRoutineRoutes = require('./routes/exam-routines');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -125,6 +126,7 @@ app.use('/api/teacher-attendance', teacherAttendanceRoutes);
 app.use('/api/teacher-leaves', teacherLeavesRoutes);
 app.use('/api/landing-page', landingPageRoutes);
 app.use('/api/student-remarks', studentRemarksRoutes);
+app.use('/api/exam-routines', examRoutineRoutes);
 app.use('/api/faqs', require('./routes/faq'));
 
 // 404 handler

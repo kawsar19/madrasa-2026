@@ -171,6 +171,14 @@ export default function MadrasasPage() {
     setError('');
     setSuccess('');
 
+    // Frontend validation: address must be at least 5 characters
+    const trimmedAddressCreate = formData.address.trim();
+    if (trimmedAddressCreate.length < 5) {
+      setError('ঠিকানা কমপক্ষে ৫ অক্ষরের হতে হবে');
+      setTimeout(() => setError(''), 5000);
+      return;
+    }
+
     try {
       // Convert Bengali digits to English digits in phone number
       const processedFormData = {
@@ -208,6 +216,14 @@ export default function MadrasasPage() {
     setSuccess('');
 
     if (!selectedMadrasa) return;
+
+    // Frontend validation: address must be at least 5 characters
+    const trimmedAddressEdit = formData.address.trim();
+    if (trimmedAddressEdit.length < 5) {
+      setError('ঠিকানা কমপক্ষে ৫ অক্ষরের হতে হবে');
+      setTimeout(() => setError(''), 5000);
+      return;
+    }
 
     try {
       // Convert Bengali digits to English digits in phone number
