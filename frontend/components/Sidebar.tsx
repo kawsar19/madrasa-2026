@@ -115,11 +115,11 @@ export default function Sidebar({ isMobileMenuOpen = false, onClose }: SidebarPr
     <div className="flex flex-col h-full w-64 bg-gradient-to-b from-indigo-800 via-indigo-800 to-indigo-900 text-white shadow-2xl">
       {/* Logo & Close Button (Mobile) */}
       <div className="flex items-center justify-between h-16 px-4 bg-gradient-to-r from-indigo-900/80 to-indigo-800/80 backdrop-blur-sm border-b border-indigo-700/50">
-        <div className="flex items-center">
-          <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center mr-3">
+        <div className="flex items-center overflow-hidden">
+          <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center mr-3 shrink-0">
             <span className="text-lg font-bold text-white">ম</span>
           </div>
-          <h1 className="text-lg font-bold truncate pr-2">{madrasaName}</h1>
+          <h1 className="text-lg font-bold truncate pr-2 ">{madrasaName}</h1>
         </div>
         {/* Close button for mobile */}
         <button
