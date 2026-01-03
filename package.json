@@ -1,35 +1,39 @@
 {
-  "name": "madrasa-front",
-  "version": "0.1.0",
+  "name": "madrasa-app",
+  "version": "1.0.0",
   "private": true,
+  "description": "Madrasa Management System - Full Stack Application",
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
-    "start": "next start",
-    "lint": "eslint"
+    "dev": "npm run db:start && concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "build": "npm run build:frontend",
+    "build:frontend": "cd frontend && npm run build",
+    "start": "npm run db:start && concurrently \"npm run start:frontend\" \"npm run start:backend\"",
+    "start:frontend": "cd frontend && npm run start",
+    "start:backend": "cd backend && npm start",
+    "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install",
+    "lint": "cd frontend && npm run lint",
+    "db:start": "brew services start postgresql@14 || pg_ctl -D /opt/homebrew/var/postgresql@14 start || pg_ctl -D /usr/local/var/postgres start || echo 'PostgreSQL already running or not found'",
+    "db:stop": "brew services stop postgresql@14 || pg_ctl -D /opt/homebrew/var/postgresql@14 stop || pg_ctl -D /usr/local/var/postgres stop || echo 'PostgreSQL stop attempted'",
+    "db:restart": "npm run db:stop && sleep 2 && npm run db:start",
+    "db:status": "pg_isready -h localhost -p 5432 && echo '✅ PostgreSQL is running' || echo '❌ PostgreSQL is not running'",
+    "db:create": "psql -h localhost -U postgres -c 'CREATE DATABASE madrasa_db;' || echo 'Database might already exist'",
+    "db:migrate": "cd backend && npm run db:migrate",
+    "db:generate": "cd backend && npm run db:generate",
+    "db:studio": "cd backend && npm run db:studio",
+    "db:seed": "cd backend && npm run db:seed"
   },
-  "dependencies": {
-    "@heroicons/react": "^2.2.0",
-    "axios": "^1.12.2",
-    "html2canvas": "^1.4.1",
-    "html2pdf.js": "^0.12.1",
-    "jspdf": "^3.0.3",
-    "next": "15.5.4",
-    "next-pwa": "^5.6.0",
-    "puppeteer": "^24.23.0",
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "react-icons": "^5.5.0"
-  },
+  "keywords": [
+    "madrasa",
+    "management",
+    "system",
+    "fullstack"
+  ],
+  "author": "",
+  "license": "ISC",
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "15.5.4",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "concurrently": "^8.2.2"
   }
 }
+
